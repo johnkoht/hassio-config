@@ -57,3 +57,16 @@ leaves a zone carrying the `climate_trigger` label, with the house empty.
 - After the smart-climate migration this trigger becomes an input to
   `smart/modes/climate_mode_resolve.yaml` (an "arrival expected" signal) and
   this automation goes away.
+
+## Nest stuck idle (2026-11-28)
+
+A Nest sat in heat, out of eco and well below its setpoint, reporting `idle`
+for hours, and nothing told us.
+
+`climate_nest_not_heating_alert` pushes a time-sensitive alert when a Nest is
+in heat, not in eco, 2 degrees or more below its setpoint and still `idle`
+after 30 minutes. It has no `climate_automations` gate, so it works when the
+automations are off.
+
+Blind spot: a Nest that reports `heating` while the furnace never fires is not
+caught.
