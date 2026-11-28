@@ -1,0 +1,11 @@
+{
+  "name": "nest-not-heating-alert",
+  "branchName": "feature/nest-not-heating-alert",
+  "goal": "Push a time-sensitive alert to John when a Nest is in heat mode, out of eco, and 2° or more below its setpoint, but still idle after 30 minutes.",
+  "userStories": [
+    {"id": "task-1", "title": "The alert automation", "description": "Add packages/climate/climate_nest_not_heating_alert.yaml with two template triggers, one for each Nest.", "acceptanceCriteria": ["Each trigger holds for 30 minutes and is true only when the Nest is in heat, not in eco, idle, and 2° or more below its setpoint", "Missing or null attributes render false", "The automation has no conditions", "general_notification sends to jk at time-sensitive priority, with the correct anchor for each floor"], "status": "pending", "passes": false, "attemptCount": 0},
+    {"id": "task-2", "title": "Tests", "description": "Structural checks and a render test of the template loaded from the YAML.", "acceptanceCriteria": ["The structural checks and the six false cases pass", "The sabotage check fails as expected", "The full suite passes"], "status": "pending", "passes": false, "attemptCount": 0},
+    {"id": "task-3", "title": "Docs", "description": "Add a LEARNINGS.md section on the 2026-11-28 incident and the alert's blind spot.", "acceptanceCriteria": ["The section covers what happened, what the alert catches and its blind spot"], "status": "pending", "passes": false, "attemptCount": 0}
+  ],
+  "metadata": {"createdAt": "2026-11-28T00:00:00Z", "totalTasks": 3, "completedTasks": 0, "failedTasks": 0}
+}
