@@ -1,7 +1,7 @@
 ---
 title: Nest Not Heating Alert
 slug: nest-not-heating-alert
-status: in-progress
+status: shipped
 created: 2026-11-28
 has_pre_mortem: true
 has_review: true
@@ -27,7 +27,7 @@ One automation, `packages/climate/climate_nest_not_heating_alert.yaml`, with two
 - `hvac_action` is `idle`;
 - `current_temperature` is at least 2 below `temperature`.
 
-The template uses `float` defaults, so a missing attribute reads as false.
+The template guards both temperatures with `is number`, so a missing or null attribute reads as false.
 
 - A template trigger fires once each time it goes from false to true. A stuck Nest therefore sends one alert, and a second alert only comes after it recovers and gets stuck again.
 - **No conditions.** `input_boolean.climate_automations` is the smart controller's master switch, and this alert is a device watchdog, so it doesn't depend on that switch. There's no occupancy check either: when nobody is home the Nests are in eco, which the trigger already excludes.
