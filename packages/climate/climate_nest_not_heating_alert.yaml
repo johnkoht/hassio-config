@@ -1,0 +1,55 @@
+# Climate - Nest Not Heating Alert
+#
+# A Nest in heat, out of eco, 2 degrees or more below its setpoint and still
+# idle for 30 minutes: push John. No automation gate; it is a watchdog and
+# must fire even when climate automations are off.
+#
+
+automation:
+  - id: "climate_nest_not_heating_alert"
+    alias: "Climate - Nest Not Heating Alert"
+    initial_state: true
+    mode: queued
+    triggers:
+      - trigger: template
+        id: main_floor
+        value_template: >-
+          {% set t = state_attr('climate.nest_main_floor', 'temperature') %}
+          {% set c = state_attr('climate.nest_main_floor', 'current_temperature') %}
+          {{ is_state('climate.nest_main_floor', 'heat')
+             and state_attr('climate.nest_main_floor', 'preset_mode') != 'eco'
+             and state_attr('climate.nest_main_floor', 'hvac_action') == 'idle'
+             and t is number and c is number
+             and c <= t - 2 }}
+        for:
+          minutes: 30
+      - trigger: template
+        id: second_floor
+        value_template: >-
+          {% set t = state_attr('climate.nest_2nd_floor', 'temperature') %}
+          {% set c = state_attr('climate.nest_2nd_floor', 'current_temperature') %}
+          {{ is_state('climate.nest_2nd_floor', 'heat')
+             and state_attr('climate.nest_2nd_floor', 'preset_mode') != 'eco'
+             and state_attr('climate.nest_2nd_floor', 'hvac_action') == 'idle'
+             and t is number and c is number
+             and c <= t - 2 }}
+        for:
+          minutes: 30
+    actions:
+      - alias: "Pick the floor"
+        variables:
+          main: "{{ trigger.id == 'main_floor' }}"
+          nest: "{{ 'climate.nest_main_floor' if trigger.id == 'main_floor' else 'climate.nest_2nd_floor' }}"
+      - action: script.general_notification
+        data:
+          title: "Nest not heating"
+          message: >-
+            {{ 'Main floor' if main else '2nd floor' }} is
+            {{ state_attr(nest, 'current_temperature') }}° against a setpoint of
+            {{ state_attr(nest, 'temperature') }}° and has sat idle for 30 minutes.
+            Check the Nest app's Energy history and battery.
+          devices: "jk"
+          priority: "time-sensitive"
+          url: >-
+            {{ '/dashboard-kohbo/climate-hvac#main_floor_thermostat' if main
+               else '/dashboard-kohbo/climate-hvac#upper_floor_thermostat' }}
