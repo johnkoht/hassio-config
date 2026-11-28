@@ -14,3 +14,7 @@ Knowledge shared across tasks. Every developer reads this before starting and ad
 ## Context Corrections
 
 ## Decision Ledger
+
+## Task Log
+- Tasks 1-3 done in 0c7d160e. The render test loads value_template from the YAML; a "MISSING" sentinel drops an attribute. Sabotage (idle clause removed) fails test_does_not_fire_otherwise as expected.
+- The header comment must not contain the string climate_automations, because the test greps the file for it.
