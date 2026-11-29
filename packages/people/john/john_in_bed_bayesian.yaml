@@ -47,7 +47,7 @@ binary_sensor:
         entity_id: sensor.jk_iphone_14_bssid
         prob_given_true: 0.94
         prob_given_false: 0.13
-        to_state: "68:d7:9a:76:c4:ff"
+        to_state: !secret john_bedroom_bssid
 
       # Bedroom Door Status
       #
