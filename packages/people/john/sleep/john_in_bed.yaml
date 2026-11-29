@@ -9,12 +9,12 @@ automation:
     alias: "John in Bed"
     initial_state: on
     triggers:
-      # Bayesian sensor is on for 2 minutes
+      # Bayesian sensor is on for 5 seconds (a flaky charger flaps it at night)
       - trigger: state
         entity_id: binary_sensor.john_in_bed
         to: "on"
         for:
-          minutes: 1
+          seconds: 5
       # # It's bedtime hours
       # - platform: state
       #   entity_id: binary_sensor.bedtime
