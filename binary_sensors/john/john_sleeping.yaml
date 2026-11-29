@@ -54,12 +54,7 @@
       entity_id: sensor.jk_iphone_14_bssid
       prob_given_true: 0.60
       prob_given_false: 0.35
-      to_state: "00:00:00:00:00:00"
-    # # # Not connect to the router
-    # - platform: template
-    #   value_template: "{{ not is_state('sensor.jk_iphone_14_bssid','00:00:00:00:00:00') }}"
-    #   prob_given_true: 0.38
-    #   prob_given_false: 0.875
+      to_state: !secret john_bedroom_bssid
 
     # Bedroom Door Status
     #
