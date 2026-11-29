@@ -31,6 +31,7 @@ automation:
         to: "off"
       # If the house is unoccupied
       - trigger: state
+        id: house_unoccupied
         entity_id: input_boolean.house_occupied
         to: "off"
       # Hassio resloads/starts
@@ -51,23 +52,15 @@ automation:
       - condition: state
         entity_id: input_boolean.office_guest_mode
         state: "off"
-      # # Either Bluetooth doesn't detect anybody or
-      # # Aqara occupancy is off
-      # - condition: or
-      #   conditions:
-      #     # Neither of us is present via Bluetooth
-      #     - condition: not
-      #       conditions:
-      #         - condition: state
-      #           entity_id: sensor.john_room_presence
-      #           state: "office"
-      #         - condition: state
-      #           entity_id: sensor.cristina_room_presence
-      #           state: "office"
-      #     # Office Aqara sensor detects no occupancy
-      #     - condition: state
-      #       entity_id: binary_sensor.office_aqara_occupancy
-      #       state: "off"
+      # Sitting still drops the Bayesian sensor below threshold,
+      # so BLE in the office holds the room (house going empty skips this)
+      - alias: "BLE places nobody in the office"
+        condition: or
+        conditions:
+          - condition: trigger
+            id: house_unoccupied
+          - condition: template
+            value_template: "{{ expand('group.room_presence_devices') | selectattr('state', 'eq', 'office') | list | length == 0 }}"
 
     actions:
       - action: input_boolean.turn_off
