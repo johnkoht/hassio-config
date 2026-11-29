@@ -28,6 +28,8 @@ Just like any room in the house, the Office can determine occupancy based on var
 - Aqara sensor no longer detects occupancy for 5 minutes
 - The house is no longer occupied
 
+It never clears while BLE places anyone in the office, except when the house goes empty.
+
 **The conditions are**
 - Aqara sensor does not detect occupancy
 - No Bluetooth device detected
