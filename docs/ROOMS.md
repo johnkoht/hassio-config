@@ -118,7 +118,7 @@ Here's what's happening behind the scenes:
 | Automation | Trigger | Action |
 |------------|---------|--------|
 | Office occupied | Motion, presence, lights on | Turn on `input_boolean.office_occupied` |
-| Office not occupied | No motion/presence for 3 min | Turn off `input_boolean.office_occupied` |
+| Office not occupied | No motion/presence for 3 min, and BLE places nobody there | Turn off `input_boolean.office_occupied` |
 | Lights on when dark | Occupied + illuminance < 150 lux | Turn on ceiling lights |
 | Music auto-play | Occupied + John present + working hours | Start music playback |
 | Enter DnD | Camera or mic on (`binary_sensor.john_dnd_active`) | Change mode to DnD |
