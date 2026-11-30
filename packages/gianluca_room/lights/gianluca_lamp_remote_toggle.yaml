@@ -12,7 +12,7 @@ automation:
       - trigger: event
         event_type: zha_event
         event_data:
-          device_ieee: "00:00:00:00:00:00:00:00"
+          device_ieee: !secret gianluca_lamp_remote_ieee
           cluster_id: 64512
           command: "on_press"
     actions:
