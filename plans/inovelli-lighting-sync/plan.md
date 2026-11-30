@@ -55,7 +55,7 @@ Workstream B is a genuine design problem, not a port, and carries a real unknown
 
 5. **Remove the Inovelli EP2 from ZHA group 3** — Settings → Zigbee → Groups → "Gianluca Ceiling Light Group" → check "Inovelli VZM31-SN" → Remove devices. Group should drop from 5 devices to 4. The group will not appear as a binding target while the switch is still a member of it.
 6. **Reload the ZHA integration.**
-7. **Create the group binding** — device `Inovelli VZM31-SN` (ieee `f0:44:d3:ff:fe:6d:9a:a1`) → Manage Zigbee Device → Bindings → **Group binding** section (not Device binding) → select "Gianluca Ceiling Light Group" → check **OnOff `0x0006` EP2** and **LevelControl `0x0008` EP2** only → Bind group. Never EP3 — that is the config button.
+7. **Create the group binding** — device `Inovelli VZM31-SN` (ieee `<IEEE>`) → Manage Zigbee Device → Bindings → **Group binding** section (not Device binding) → select "Gianluca Ceiling Light Group" → check **OnOff `0x0006` EP2** and **LevelControl `0x0008` EP2** only → Bind group. Never EP3 — that is the config button.
 8. **Leave `switch.inovelli_vzm31_sn_binding_off_to_on_sync_level` OFF.** It pushes the switch's level onto the bulbs on a bound turn-on, which would slam them to 100% on every paddle press and stomp Adaptive Lighting.
 9. **Verify** — press the paddle. Bulbs must respond effectively instantly. Any lag measured in seconds means the bind did not take.
 

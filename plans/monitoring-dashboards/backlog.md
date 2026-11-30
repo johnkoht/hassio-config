@@ -19,7 +19,7 @@ These are raw findings from the 2026-09-23 session, gathered from `.storage` and
 - **Coordinator counters:** `sensor.silicon_labs_ezsp_*` (tx_unicast_failed, broadcast_table_full, ash_overrun_error, …). These are an early warning for BUFFER_FULL.
 - **Z-Wave nodes:** `sensor.<name>_node_status` (alive/asleep/dead) and `_last_seen`. Nodes 31, 34, 39 and 43 are ghosts to prune in zwave-js-ui.
 - **Dark devices:** about 20 Zigbee devices were dark as of 09-23, including the panic button, 4 leak sensors (sump, furnace pan, storage room, upstairs laundry), about 9 door sensors and several motion sensors.
-- **Flapping:** Philips SML002 `00:17:88:01:06:44:ae:01` re-initialises repeatedly.
+- **Flapping:** Philips SML002 `<IEEE>` re-initialises repeatedly.
 - **`zigbee_router_unavailable.yaml`:** a hard-coded 24-plug alert in legacy syntax. Decide whether to retire it.
 
 ## Battery
