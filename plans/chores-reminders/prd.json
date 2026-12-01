@@ -1,0 +1,76 @@
+{
+  "name": "chores-reminders",
+  "branchName": "feature/chores-reminders",
+  "goal": "Twice-daily chores reminder: voice to the kids, silent push to parents, times set from the dashboard.",
+  "userStories": [
+    {
+      "id": "task-1",
+      "title": "Helpers + automation",
+      "description": "packages/chores/reminders/chores_reminder.yaml: two input_datetime helpers and the chores_reminder automation.",
+      "acceptanceCriteria": [
+        "Modern syntax only",
+        "Triggers read input_datetime helpers; no clock literals; no initial:",
+        "kids_sleeping gates morning only",
+        "Messages render per trigger id",
+        "Sound exists in voice_announcement options"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-2",
+      "title": "Dashboard rows",
+      "description": "Add both time helpers to the chores settings popup using the garage entry lock popup pattern.",
+      "acceptanceCriteria": [
+        "Rows use kohbo templates/includes",
+        "Dashboard tests pass"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-3",
+      "title": "Tests",
+      "description": "tests/test_chores_reminder.py covering Task 1 ACs.",
+      "acceptanceCriteria": [
+        "Covers every Task 1 AC",
+        "Full suite passes"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-4",
+      "title": "Docs",
+      "description": "Chores README Reminders section; announcements README example.",
+      "acceptanceCriteria": [
+        "Chores README section present",
+        "Announcements example links the automation"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-5",
+      "title": "Validate",
+      "description": "deploy.sh --check --skip-ci and a reviewer pass.",
+      "acceptanceCriteria": [
+        "Check passes",
+        "Reviewer APPROVED"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    }
+  ],
+  "metadata": {
+    "createdAt": "2026-12-01T16:15:00Z",
+    "totalTasks": 5,
+    "completedTasks": 5,
+    "failedTasks": 0
+  }
+}

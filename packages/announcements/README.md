@@ -32,5 +32,6 @@ My house has in-ceiling speakers throughout the house and some outdoor speakers.
 - [Commuting notifications (arrived at station, heading home, train five mins away)](https://github.com/johnkoht/hassio-config/tree/master/packages/people/john/commute)
 - [Garbage day](https://github.com/johnkoht/hassio-config/tree/master/packages/reminders/garbage_day)
 - [Severe weather warnings](https://github.com/johnkoht/hassio-config/blob/master/packages/weather/severe_weather_alert/severe_weather_warning.yaml)
+- [Chores reminder (morning and evening)](https://github.com/johnkoht/hassio-config/blob/master/packages/chores/reminders/chores_reminder.yaml)
 - [Morning Update for the Family](https://github.com/johnkoht/hassio-config/blob/master/packages/reminders/morning_update.yaml)
 - [Garage doors topen too long](https://github.com/johnkoht/hassio-config/blob/master/packages/garage/doors/garage_doors_close_when_home.yaml)

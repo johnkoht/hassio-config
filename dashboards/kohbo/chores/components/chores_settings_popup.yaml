@@ -100,3 +100,28 @@ cards:
         template: kohbo_chore_points_button
         entity: button.gianluca_choreops_increment_100_0_emeralds
         name: "+100"
+
+  #
+  # Reminders
+  #
+  - type: custom:button-card
+    template: section_title
+    name: Reminders
+
+  - type: custom:stack-in-card
+    mode: vertical
+    card_mod: !include /config/dashboards/templates/includes/card_mod/base/kohbo_vertical_stack_bg.yaml
+    cards:
+      - type: entities
+        card_mod: !include /config/dashboards/templates/includes/card_mod/base/kohbo_entities_container.yaml
+        entities:
+          - entity: input_datetime.chores_reminder_morning_time
+            name: Morning
+            card_mod: !include /config/dashboards/templates/includes/card_mod/entities/entity_no_icon.yaml
+          - entity: input_datetime.chores_reminder_evening_time
+            name: Evening
+            card_mod: !include /config/dashboards/templates/includes/card_mod/entities/entity_no_icon.yaml
+
+  - type: custom:button-card
+    name: "Voice reminder to the kids to update the board (morning) and collect points (evening). Skipped when nobody is home."
+    template: kohbo_card_section_description
