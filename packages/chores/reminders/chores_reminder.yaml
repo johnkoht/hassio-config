@@ -1,0 +1,86 @@
+# Chores Reminder
+#
+# Morning and evening nudge for the kids to update the chores board and
+# collect their points. Times are set from the chores settings popup.
+#
+
+input_datetime:
+  chores_reminder_morning_time:
+    name: Chores Reminder Morning Time
+    icon: mdi:clock-time-eight
+    has_date: false
+    has_time: true
+  chores_reminder_evening_time:
+    name: Chores Reminder Evening Time
+    icon: mdi:clock-time-seven
+    has_date: false
+    has_time: true
+
+automation:
+  - id: "chores_reminder"
+    alias: "Chores Reminder"
+    mode: single
+    triggers:
+      - trigger: time
+        at: input_datetime.chores_reminder_morning_time
+        id: morning
+      - trigger: time
+        at: input_datetime.chores_reminder_evening_time
+        id: evening
+    conditions:
+      # House is occupied
+      - condition: state
+        entity_id: input_boolean.house_occupied
+        state: "on"
+      # Time has been set (a new helper reads midnight and would fire then)
+      - alias: "Reminder time is set"
+        condition: template
+        value_template: >-
+          {{ states('input_datetime.chores_reminder_' ~ trigger.id ~ '_time') != '00:00:00' }}
+      # Morning only: kids are up (kids_sleeping is bedroom occupancy, JK-1281)
+      - alias: "Kids are up, or it's the evening reminder"
+        condition: or
+        conditions:
+          - condition: trigger
+            id: evening
+          - condition: state
+            entity_id: binary_sensor.kids_sleeping
+            state: "off"
+    actions:
+      - action: script.voice_announcement
+        data:
+          media_players: auto
+          sound: "chirp"
+          priority: normal
+          speech_message: >-
+            {% if trigger.id == 'morning' %}
+              {{
+                [
+                  "Good morning kids, don't forget to update your chores board.",
+                  "Hey kids, take a minute to check your chores board this morning.",
+                  "Morning reminder, kids: check the chores board and see what's on your list today."
+                ] | random
+              }}
+            {% else %}
+              {{
+                [
+                  "Hey kids, check off the chores you did today and collect your points.",
+                  "Chores check, kids. Update the board and collect your points.",
+                  "Before the day is over, kids, mark your chores done and grab your points."
+                ] | random
+              }}
+            {% endif %}
+
+      - action: script.general_notification
+        data:
+          devices: "all"
+          title: "Chores"
+          message: >-
+            {% if trigger.id == 'morning' %}
+              Kids: update the chores board.
+            {% else %}
+              Kids: check off chores and collect points.
+            {% endif %}
+          priority: "passive"
+          tag: "chores-reminder"
+          url: "/dashboard-kohbo/chores"

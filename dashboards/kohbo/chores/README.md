@@ -36,6 +36,19 @@ button.nino_choreops_disapprove_chore_homework
 
 Add, rename, or delete a chore in ChoreOps and this page follows with no edit here.
 
+## Reminders
+
+`packages/chores/reminders/chores_reminder.yaml` nudges the kids twice a day:
+the morning voice reminder says to update the board, the evening one to check
+off chores and collect points. Parents get a silent push (tag
+`chores-reminder`, opens this view). Times are the two `input_datetime`
+helpers in the settings popup. A new helper reads 00:00, so the reminder
+skips while its time is still 00:00 (set both after the first deploy).
+Times before 06:00 or after 23:00 only push; voice_announcement is silent
+then. Skipped when the house is empty, and in the morning while
+`binary_sensor.kids_sleeping` is on. That sensor is bedroom occupancy, not
+the beds (JK-1281), so the evening reminder doesn't check it.
+
 ## Gotchas
 
 - **Chore names are the primary key in ChoreOps.** Renaming a chore is delete +
