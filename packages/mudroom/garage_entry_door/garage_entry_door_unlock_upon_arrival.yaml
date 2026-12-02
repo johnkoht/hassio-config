@@ -10,6 +10,10 @@ automation:
           - person.cristina_falbo
           - person.celi
         to: "home"
+        # A tracker reconnect (MQTT restart) is unknown -> home, not an arrival (JK-1282)
+        not_from:
+          - unknown
+          - unavailable
       # Parents, Katia, Nonna and Joe: their person tracks iPhone detect only; the
       # condition below still requires it (a UniFi blip alone must not unlock the door)
       - trigger: state
@@ -20,6 +24,10 @@ automation:
           - person.mary_falbo
           - person.joe_falbo
         to: "home"
+        # A tracker reconnect (MQTT restart) is unknown -> home, not an arrival (JK-1282)
+        not_from:
+          - unknown
+          - unavailable
       # House becomes occupied
       - trigger: state
         entity_id: input_boolean.house_occupied
