@@ -21,7 +21,8 @@ SOURCES = (
     + [REPO / "automations.yaml"]
 )
 SENSITIVE = re.compile(
-    r"lock\.(unlock|open)\b|cover\.open_cover|alarm_control_panel\.alarm_disarm|alarmo\.disarm"
+    r"lock\.(unlock|open)\b|cover\.(open_cover|toggle)|alarm_control_panel\.alarm_disarm"
+    r"|alarmo\.disarm|type: (unlock|open)\b"
 )
 PRESENCE = re.compile(r"^(person\.|device_tracker\.|sensor\.[a-z_]+_person$)")
 BLIP = {"unknown", "unavailable"}
@@ -35,10 +36,8 @@ _Loader.add_multi_constructor("!", lambda loader, suffix, node: None)
 
 
 def _automations(path):
-    try:
-        data = yaml.load(path.read_text(), Loader=_Loader)
-    except yaml.YAMLError:
-        return []
+    # A file that doesn't parse must fail here, not drop out of the check
+    data = yaml.load(path.read_text(), Loader=_Loader)
     if isinstance(data, dict) and isinstance(data.get("automation"), list):
         return data["automation"]
     if isinstance(data, dict) and ("triggers" in data or "trigger" in data):
