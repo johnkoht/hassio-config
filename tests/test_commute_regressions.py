@@ -6,8 +6,9 @@ packages reference must come from !secret, and the turn_on/turn_off chains
 must point at automations that exist under their alias-derived entity ids.
 """
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 import yaml
@@ -105,14 +106,18 @@ def test_work_announcements_fire_once_a_day(auto_id):
     """GPS drifts in and out of the work zone; each re-entry used to announce again."""
     auto = next(a for _, a in AUTOS if a["id"] == auto_id)
     guard = next(c for c in auto["conditions"] if c.get("alias") == "Hasn't run today")
-    now = datetime(2026, 12, 3, 9, 23)
+    # last_triggered is stored in UTC; 18:30 local is already tomorrow in UTC,
+    # so comparing dates without as_local would let a second run through
+    local = ZoneInfo("America/Chicago")
+    now = datetime(2026, 12, 3, 18, 30, tzinfo=local)
     env = Environment()
-    env.globals.update(now=lambda: now, as_local=lambda d: d)
+    env.globals.update(now=lambda: now, as_local=lambda d: d.astimezone(local))
 
     def passes(last):
-        this = {"attributes": {"last_triggered": last}}
+        this = {"attributes": {"last_triggered": last.astimezone(timezone.utc) if last else None}}
         return env.from_string(guard["value_template"]).render(this=this).strip() == "True"
 
     assert passes(None)
     assert passes(now - timedelta(days=1))
     assert not passes(now - timedelta(minutes=6))
+    assert not passes(now - timedelta(hours=9))
