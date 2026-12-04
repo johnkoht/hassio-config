@@ -1,0 +1,41 @@
+# Cristina Arrived at Work
+#
+# Announce Cristina getting to work, once a day: GPS drifts in and out of
+# the work zone, and every re-entry used to announce again.
+#
+
+automation:
+  - id: "cristina_arrived_work"
+    alias: "Cristina arrived at work"
+    initial_state: on
+    triggers:
+      - trigger: zone
+        entity_id: person.cristina_falbo
+        zone: !secret cristina_work_zone
+        event: enter
+    conditions:
+      # Cristina is not home
+      - condition: state
+        entity_id: input_boolean.cristina_home
+        state: "off"
+      # It's a work day
+      - condition: state
+        entity_id: binary_sensor.workday_sensor
+        state: "on"
+      # Before 10am
+      - condition: time
+        before: "10:00:00"
+      # She's at work
+      - condition: zone
+        entity_id: person.cristina_falbo
+        zone: !secret cristina_work_zone
+      # Not announced yet today
+      - alias: "Hasn't run today"
+        condition: template
+        value_template: >-
+          {% set last = this.attributes.last_triggered %}
+          {{ last is none or as_local(last).date() != now().date() }}
+    actions:
+      - action: script.cristina_arrived_work
+        data:
+          who: cfalb
