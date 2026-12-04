@@ -6,10 +6,13 @@ packages reference must come from !secret, and the turn_on/turn_off chains
 must point at automations that exist under their alias-derived entity ids.
 """
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 import yaml
+from jinja2 import Environment
 
 from conftest import HomeAssistantLoader
 
@@ -18,7 +21,7 @@ COMMUTE_DIRS = [
     REPO / "packages/people/john/commute",
     REPO / "packages/people/cristina/commute",
 ]
-SECRET = re.compile(r"^__SECRET:commute_(home|midway|city)_station_zone__$")
+SECRET = re.compile(r"^__SECRET:(commute_(home|midway|city)_station_zone|[a-z]+_work_zone)__$")
 
 
 def commute_automations():
@@ -96,3 +99,25 @@ def test_commute_flag_sets_at_home_midway_and_city_station(person):
     assert zones == {
         f"__SECRET:commute_{s}_station_zone__" for s in ("home", "midway", "city")
     }
+
+
+@pytest.mark.parametrize("auto_id", ["cristina_arrived_work", "cristina_departed_work"])
+def test_work_announcements_fire_once_a_day(auto_id):
+    """GPS drifts in and out of the work zone; each re-entry used to announce again."""
+    auto = next(a for _, a in AUTOS if a["id"] == auto_id)
+    guard = next(c for c in auto["conditions"] if c.get("alias") == "Hasn't run today")
+    # last_triggered is stored in UTC; 18:30 local is already tomorrow in UTC,
+    # so comparing dates without as_local would let a second run through
+    local = ZoneInfo("America/Chicago")
+    now = datetime(2026, 12, 3, 18, 30, tzinfo=local)
+    env = Environment()
+    env.globals.update(now=lambda: now, as_local=lambda d: d.astimezone(local))
+
+    def passes(last):
+        this = {"attributes": {"last_triggered": last.astimezone(timezone.utc) if last else None}}
+        return env.from_string(guard["value_template"]).render(this=this).strip() == "True"
+
+    assert passes(None)
+    assert passes(now - timedelta(days=1))
+    assert not passes(now - timedelta(minutes=6))
+    assert not passes(now - timedelta(hours=9))

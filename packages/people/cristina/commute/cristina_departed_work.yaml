@@ -1,0 +1,46 @@
+# Cristina Departed Work
+#
+# Announce Cristina leaving work, once a day: GPS drifts in and out of the
+# work zone, and every exit used to announce again.
+#
+
+automation:
+  - id: "cristina_departed_work"
+    alias: "Cristina has left the office"
+    initial_state: on
+    triggers:
+      # Left the work zone
+      - trigger: zone
+        entity_id: person.cristina_falbo
+        zone: !secret cristina_work_zone
+        event: leave
+      # She's more than 1 mile away from work
+      - trigger: numeric_state
+        entity_id: !secret cristina_work_distance_sensor
+        above: 1
+    conditions:
+      # Cristina is not home
+      - condition: state
+        entity_id: input_boolean.cristina_home
+        state: "off"
+      # It's a work day
+      - condition: state
+        entity_id: binary_sensor.workday_sensor
+        state: "on"
+      # After 4pm
+      - condition: time
+        after: "16:00:00"
+      # She's traveling away from the office
+      - condition: state
+        entity_id: !secret cristina_work_direction_sensor
+        state: "away_from"
+      # Not announced yet today
+      - alias: "Hasn't run today"
+        condition: template
+        value_template: >-
+          {% set last = this.attributes.last_triggered %}
+          {{ last is none or as_local(last).date() != now().date() }}
+    actions:
+      - action: script.cristina_left_work
+        data:
+          who: cfalb
