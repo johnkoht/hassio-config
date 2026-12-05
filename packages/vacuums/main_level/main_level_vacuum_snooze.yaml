@@ -1,0 +1,74 @@
+# Main Level Vacuum - Snooze
+#
+# Delay the nightly clean. Pressing again extends the snooze; if the
+# vacuum is already cleaning it goes back to the dock. The nightly
+# clean re-runs when the snooze ends.
+#
+
+input_datetime:
+  main_level_vacuum_snoozed_until:
+    name: Main Level Vacuum Snoozed Until
+    icon: mdi:sleep
+    has_date: true
+    has_time: true
+
+template:
+  - binary_sensor:
+      - name: "Main Level Vacuum Snoozed"
+        unique_id: main_level_vacuum_snoozed
+        default_entity_id: binary_sensor.main_level_vacuum_snoozed
+        icon: mdi:sleep
+        state: >-
+          {{ now().timestamp() < (state_attr('input_datetime.main_level_vacuum_snoozed_until', 'timestamp') or 0) }}
+
+script:
+  main_level_vacuum_snooze:
+    alias: Main Level Vacuum Snooze
+    mode: queued
+    fields:
+      minutes:
+        name: Minutes
+        description: How long to delay the nightly clean
+        default: 30
+        selector:
+          number:
+            min: 5
+            max: 120
+            unit_of_measurement: min
+    sequence:
+      # Extend from the current snooze end if one is active
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.main_level_vacuum_snoozed_until
+        data:
+          timestamp: >-
+            {% set current = state_attr('input_datetime.main_level_vacuum_snoozed_until', 'timestamp') or 0 %}
+            {% set base = [now().timestamp(), current] | max %}
+            {{ ((base + (minutes | int(30)) * 60) // 60 * 60) | int }}
+
+      # Already cleaning: send it home until the snooze ends
+      - if:
+          - condition: state
+            entity_id: vacuum.main_floor_vacuum
+            state: "cleaning"
+        then:
+          - action: vacuum.return_to_base
+            target:
+              entity_id: vacuum.main_floor_vacuum
+
+  main_level_vacuum_cancel_snooze:
+    alias: Main Level Vacuum Cancel Snooze
+    mode: single
+    sequence:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.main_level_vacuum_snoozed_until
+        data:
+          timestamp: "{{ now().timestamp() | int }}"
+
+      # Run the nightly clean now (its own conditions still apply)
+      - action: automation.trigger
+        target:
+          entity_id: automation.main_level_vacuum_nightly_cleaning
+        data:
+          skip_condition: false

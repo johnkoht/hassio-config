@@ -33,6 +33,9 @@ automation:
       # At 1:01am
       - trigger: time
         at: "01:01:00"
+      # Snooze ended
+      - trigger: time
+        at: input_datetime.main_level_vacuum_snoozed_until
     conditions:
       # # Guest mode is OFF
       # - condition: state
@@ -53,6 +56,10 @@ automation:
       - condition: state
         entity_id: input_boolean.main_level_vacuum_skip_tonight
         state: "off"
+      # Not snoozed (main_level_vacuum_snooze re-runs this when it ends)
+      - condition: template
+        value_template: >-
+          {{ now().timestamp() >= (state_attr('input_datetime.main_level_vacuum_snoozed_until', 'timestamp') or 0) }}
       # Jr. Suite door is OPEN
       # otherwise the vacuum will get stuck in the Jr. Suite
       - condition: state
