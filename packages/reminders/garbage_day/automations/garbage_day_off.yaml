@@ -1,3 +1,9 @@
+# Garbage Day Off
+#
+# Turn off garbage day when the calendar event ends, with an
+# end-of-day fallback for events that drop out of the feed early.
+#
+
 automation:
   - id: "garbage_day_off"
     alias: "Garbage Day Off"
@@ -5,12 +11,21 @@ automation:
     triggers:
       # Garbage calendar turned OFF
       - trigger: calendar
+        id: "calendar_end"
         event: end
         entity_id: calendar.house_chores
+      # End of the day fallback
+      - trigger: time
+        id: "end_of_day"
+        at: "23:59:00"
     conditions:
       # Only garbage events (not other chores)
       - condition: template
-        value_template: "{{ 'garbage' in (trigger.calendar_event.summary | default('', true) | lower) }}"
+        value_template: >-
+          {{
+            trigger.id == 'end_of_day'
+            or 'garbage' in (trigger.calendar_event.summary | default('', true) | lower)
+          }}
       # Garbage day boolean is current ON
       - condition: state
         entity_id: input_boolean.garbage_day
