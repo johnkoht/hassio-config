@@ -15,3 +15,5 @@ Non-obvious things about how the main level vacuum package is wired (Sep 2026).
 ## Design decisions
 
 **Skip-tonight defers at 05:00, not on toggle.** Toggling on then off before bed leaves nothing scheduled. The close-out automation also triggers on HA start (gated to the daytime window) so a restart that swallows the 05:00 time trigger can't latch the flag and silently skip the *next* night — the same failure class as the gated-reset automations noted in the project memory.
+
+**Snooze re-runs the nightly clean; it doesn't resume one.** `main_level_vacuum_snooze` pushes `input_datetime.main_level_vacuum_snoozed_until` out (extending an active snooze) and docks a running vacuum. `nightly_cleaning` is gated on that time and also triggers on it, so the snooze end starts a fresh clean of every `_at_night` room — subject to the same `[22:00, 05:00)` window, so a snooze past 05:00 means no clean that night. Pause/resume was left out: resuming a paused segment clean is untested on this Roborock.
