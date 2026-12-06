@@ -17,3 +17,7 @@ Left alone: `laundry_room_occupied` triggers on `switch.laundry_room_main_lights
 ## Price nightlight (JK-999)
 
 `laundry_room_nightlight_price_color` colours `light.laundry_room_nightlight` by `sensor.energy_price_tier` only while the light is already on. The tier flaps with the 5-minute price feed, so the tier and negative triggers need `for: 10 min`. The tier sensor renders an unavailable price as `low` (green), so the automation also requires the price to be a number. The tier's `color` attribute is CSS variables; the RGB map lives in the automation's `tier_colors` variable, and the validity condition checks the tier is a key of it, so a new tier does nothing instead of erroring. The toggle `laundry_room_price_nightlight` is hand-only with no `initial:`.
+
+## Walking in mid-fade (2026-12-06)
+
+The Inovelli fades off in hardware while HA already shows `off`. Motion mid-fade relit it at the faded level, then the switch's own on→on brightness reports (fresh, parentless contexts, +5–7 s) set the manual latch, so it stayed dim. `motion_on` now asks for `brightness_pct: 100`; `manual_change` ignores brightness reports within 15 s of `lights_off`/`motion_on` running; `motion_on` skips the lux check for 2 min after a vacancy off (the motion sensor's lux is left over from the lights). Both guards read `last_triggered`, which a reload/restart clears, so they fail open. If latches still appear from off→on blips mid-fade, widen the 15 s window to the on/off triggers too.
