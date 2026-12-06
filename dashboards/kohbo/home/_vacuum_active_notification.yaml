@@ -59,6 +59,20 @@ card:
             state:
               - 'paused'
               - 'idle'
+      # Snooze Vacuum 15 min
+      - type: custom:button-card
+        template: kohbo_chip_icon_action_card
+        icon: mdi:sleep
+        tap_action:
+          action: perform-action
+          perform_action: script.main_level_vacuum_snooze
+          haptic: medium
+          data:
+            minutes: 15
+        visibility:
+          - condition: state
+            entity: vacuum.main_floor_vacuum
+            state: "cleaning"
       # Dock Vacuum
       - type: custom:button-card
         template: kohbo_chip_icon_action_card
