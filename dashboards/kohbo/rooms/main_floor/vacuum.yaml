@@ -69,6 +69,23 @@ cards:
                       data:
                         entity_id: vacuum.main_floor_vacuum
                 #
+                # Snooze 15 min (if cleaning)
+                #
+                - type: conditional
+                  conditions:
+                    - entity: vacuum.main_floor_vacuum
+                      state: 'cleaning'
+                  chip:
+                    type: template
+                    card_mod: !include /config/dashboards/templates/includes/kohbo_chip_card_mod.yaml
+                    icon: mdi:sleep
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.main_level_vacuum_snooze
+                      haptic: medium
+                      data:
+                        minutes: 15
+                #
                 # Return to Dock (if cleaning)
                 #
                 - type: conditional
