@@ -308,8 +308,10 @@ def _st(state, ctx, updated):
 T0 = datetime(2026, 10, 30, 12, 0, 0)
 
 
-def _passes(room, trigger):
+def _passes(room, trigger, last_triggered=None, now=T0):
     env = Environment()
+    env.globals["now"] = lambda: now
+    env.globals["state_attr"] = lambda e, a: (last_triggered or {}).get(e) if a == "last_triggered" else None
     for c in conds_for(_manual(room)):
         if c.get("condition") != "template":
             continue

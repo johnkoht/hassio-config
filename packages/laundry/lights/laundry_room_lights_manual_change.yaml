@@ -1,7 +1,8 @@
 # Laundry Room Lights Manual Change
 #
 # A hand change (wall, app, dashboard) to the laundry room lights sets the manual latch.
-# Automation and Adaptive Lighting changes are ignored.
+# Automation and Adaptive Lighting changes are ignored, as are the
+# switch's own ramp reports right after an automation turns it on or off.
 #
 
 automation:
@@ -39,6 +40,17 @@ automation:
                  and f.state == 'on' and t.state == 'on'
                  and not (f.context.parent_id is not none
                           and (t.last_updated - f.last_updated).total_seconds() < 10)) }}
+      - alias: "Brightness changes: not the switch's own ramp after an automation"
+        condition: template
+        value_template: >
+          {% set ns = namespace(recent=false) %}
+          {% for a in ['automation.laundry_room_lights_off', 'automation.laundry_room_lights_motion_on'] %}
+            {% set last = state_attr(a, 'last_triggered') %}
+            {% if last is not none and (now() - last).total_seconds() < 15 %}
+              {% set ns.recent = true %}
+            {% endif %}
+          {% endfor %}
+          {{ trigger.id != 'brightness' or not ns.recent }}
     actions:
       - action: input_boolean.turn_on
         target:
