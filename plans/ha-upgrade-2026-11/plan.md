@@ -1,0 +1,242 @@
+---
+title: HA Core upgrade 2026.7.4 → 2026.11.3
+slug: ha-upgrade-2026-11
+status: approved
+created: 2026-12-07
+has_pre_mortem: false
+has_review: false
+has_prd: false
+---
+
+# HA Core upgrade 2026.7.4 → 2026.11.3: runbook
+
+Findings, sources and the "why" are in `plans/2026-12-ha-upgrade-report.md`. This file is the **how**: every step, with its check and its way back. John approved the target and the sequence on 2026-12-07.
+
+**Who does what.**
+- **John:** everything that changes a host (snapshot, compose edits, HACS/Marketplace clicks, restarts, merges).
+- **Claude:** checks after every step (`postcheck.sh`, logs, registry reads) and the repo PRs.
+- **Rule:** never move on from a step whose check failed. Roll that step back instead.
+
+**Hosts.**
+- `anaxagoras`: Proxmox; epicurus is VM 102 on ZFS.
+- `epicurus`: HA in `/root/homeassistant`; service and container `homeassistant`.
+- `hermes`: Z-Wave JS UI in `/root/zwave-js-ui`; mosquitto container `mosquitto`.
+- Frigate host: `/root/frigate`.
+
+**Post-check tool.** `.claude/skills/ha-upgrade-check/postcheck.sh <file>` takes a read-only snapshot: version, config entries not loaded, open repairs per domain, unavailable entities per platform, and a few watch entities. The token never leaves epicurus.
+- Keep the outputs in the scratchpad, never in the repo: they contain account names and IPs.
+- Baseline on 7.4 (12-07): 19 entries already not loaded (stale HomeKit pairings, duplicate UniFi/Protect entries, TVs off). Judge each step by the **diff**, not the totals.
+
+---
+
+## Window A: prep, core stays on 7.4
+
+### A0. Snapshot (before anything)
+1. Run on anaxagoras:
+   `qm snapshot 102 pre-2026.11.3 --vmstate 0 --description "Before HA Core 2026.7.4 -> 2026.11.3 upgrade"`
+   `--vmstate 0` is near-instant and doesn't pause HA. The guest agent freezes the filesystem for a moment.
+2. Check: `qm listsnapshot 102` shows `pre-2026.11.3` under `current`. Keep the older `pre-cutover-20261107` chain as is.
+3. Claude: `postcheck.sh baseline-a0.txt`.
+
+**Rollback for anything in window A or B:**
+- `qm rollback 102 pre-2026.11.3 && qm start 102` on anaxagoras.
+- That also rolls back the recorder DB to the snapshot moment. History since then is lost.
+- hermes is a separate host. Its own rollback is in A1.
+
+### A1. Z-Wave JS UI 11.22.0 → 11.26.2 (hermes)
+11.x core needs server schema 51. The new server still accepts 7.4's schema 49 (`minSchemaVersion = 0`). The release notes from 11.22 to 11.26.2 show nothing breaking: a Node 24 base image and one driver-options fix.
+
+1. **Baseline:** note the node count and which nodes are dead in the Z-Wave JS UI control panel (port 8091 on hermes). Claude: note the HA Z-Wave entity counts from `baseline-a0.txt`.
+2. On hermes:
+   ```
+   cd /root/zwave-js-ui
+   docker compose stop zwave-js-ui
+   tar czf /root/zwave-config-pre-11.26.2-$(date +%F).tgz -C /var/lib/docker/volumes/zwave-config/_data .
+   cp docker-compose.yml docker-compose.yml.bak-pre-11.26.2
+   sed -i 's|zwavejs/zwave-js-ui:11.22.0|zwavejs/zwave-js-ui:11.26.2|' docker-compose.yml
+   grep image: docker-compose.yml
+   docker compose pull zwave-js-ui && docker compose up -d zwave-js-ui
+   docker exec zwave-js-ui grep '"version"' /usr/src/app/package.json
+   docker logs --tail 80 zwave-js-ui
+   ```
+   Z-Wave is down for about a minute; Zigbee, MQTT and HA keep running.
+   The tarball holds secrets. Leave it on hermes.
+3. **Checks:**
+   - The UI shows the same node count and the driver is ready.
+   - HA → Z-Wave JS shows Connected, with no new repair.
+   - Claude: the `postcheck.sh a1.txt` diff shows no new `zwave_js` unavailables.
+   - Aeotec plugs report power within a few minutes. If one goes silent, **re-interview** that node (the #184346 lead).
+4. **Rollback:**
+   - `cp docker-compose.yml.bak-pre-11.26.2 docker-compose.yml && docker compose up -d zwave-js-ui`.
+   - If the store migrated badly: stop the container, extract the tarball back into the volume, then start it.
+5. Let it run on 11.26.2 through at least one normal evening and night before window B, so Z-Wave problems don't get mixed up with core problems.
+
+### A2. HACS updates that must land before core
+Do these in HACS, then do **one** HA restart at the end: `cd /root/homeassistant && docker compose restart homeassistant`. A restart drops the house for about a minute.
+
+| Order | Item | To | Why / watch |
+|---|---|---|---|
+| 1 | home-llm (`llama_conversation`) | 0.5.2 | 0.4.12 won't load on 11.x. **0.5.0 is a breaking release** (HA chat API). All live entries are Ollama-backed, which is still supported. Optionally prune the 7 entries (one is disabled) |
+| 2 | alexa_media | 5.24.1 | 5.15.7 fails to import on 10+ (aiofiles pin) |
+| 3 | Bubble-Card | 3.4.3 | Pop-ups can't be clicked on 11.x. **Don't edit pop-ups in the UI editor afterwards**: 3.4 migrates a card one way when it's edited |
+| 4 | pirateweather | 1.9.3 | Not 1.9.5 yet (it needs 10.x) |
+| 5 (opt.) | variable 3.5.18, alarmo 1.10.20, frigate 5.16.0, adaptive_lighting 1.34.1, nws_alerts, kleenex, watersmart | latest | All fine on 7.4. Skip if you want a smaller change |
+| 6 | smartthinq_sensors | uninstall | Orphan (no config entry; LG login has been broken upstream since 09-23) |
+| 7 | SmartThings integration | delete | 22 dead "Unavailable" devices, including a Z-Wave switch whose shape fails SmartThings setup on 10.x/11.x. Nothing references it |
+
+**Don't** update vivint, browser_mod, scene_presets or kiosk-mode yet: those need the new core.
+
+**Checks** (Claude, `postcheck.sh a2.txt` against `a1.txt`):
+- `llama_conversation` and `alexa_media` entries loaded.
+- No new not-loaded entries.
+- Announcements still play: trigger one test announcement.
+- Kohbo pop-ups open and close on a phone and on a wall tablet.
+- Alexa can still control a light.
+
+**Rollback:**
+- Reinstall the previous version from HACS (Redownload → pick the version).
+- Worst case: the A0 snapshot.
+
+### A3. Merge the prep PR (#236)
+Contents:
+- removes the picotts YAML, the dead Tempest template and the parked `kids_sleeping.yml`;
+- moves the hue-icons module to `/local/community`;
+- adds the report, this runbook and `postcheck.*`.
+
+1. Merge #236, then `HA_TARGET=epicurus ./deploy.sh --reload --skip-ci` from the merge commit.
+2. The picotts and Tempest removals only take effect on the next restart, which is the core bump. That's expected.
+3. **Check:** hue icons still render after a hard refresh.
+   - `/local/community/hass-hue-icons/hass-hue-icons.js` is served today because `www/` exists.
+   - The change is safe on 7.4 and is the path the Marketplace keeps on 11.x.
+
+### A4. Pre-pull the 11.3 image (optional, any time after A3)
+On epicurus: `docker pull ghcr.io/home-assistant/home-assistant:2026.11.3`. That's about 3.5 GB, and 100 GB is free. It doesn't touch the running container, and it makes the outage in window B shorter.
+
+---
+
+## Window B: core 2026.7.4 → 2026.11.3
+
+**Pick a quiet moment.** The recreate drops the house for a few minutes. The 11.3 first start also runs the Marketplace migration.
+
+**What will alert:**
+- Uptime Kuma monitors "Home Assistant" and "HA epicurus" will page. Pause them in Kuma (on pi-utils) first, or expect the page.
+- No Prometheus or Grafana rule watches HA.
+- `ha-watchdog` ignores a stopped container and gives a freshly started one 600 s of grace. Optionally `touch /etc/ha-watchdog.disabled` on epicurus for the window, then `rm` it afterwards.
+
+### B0. Fresh snapshot and backups
+1. On anaxagoras: `qm delsnapshot 102 pre-2026.11.3`, then `qm snapshot 102 pre-2026.11.3 --vmstate 0 --description "..."`. This retakes it so it includes window A. Or name the new one `pre-2026.11.3-b` and keep both.
+2. On epicurus:
+   ```
+   cd /root/homeassistant
+   cp docker-compose.yml docker-compose.yml.bak-pre-2026.11.3
+   ls -lt config/backups | head -3     # last night's 04:30 backup exists
+   tar czf /root/ha-pre-2026.11.3-marketplace.tgz -C config .storage/hacs .storage/hacs.hacs .storage/hacs.critical .storage/hacs.repositories .storage/hacs.data .storage/core.config_entries .storage/core.entity_registry .storage/core.device_registry .storage/repairs.issue_registry .storage/lovelace_resources custom_components www/community
+   ```
+   The tar is a fallback for the Marketplace migration only; the VM snapshot is the real rollback.
+   The tar holds the GitHub token (in `core.config_entries`). Leave it on epicurus.
+3. Claude: `postcheck.sh b0.txt`.
+
+**Don't** start HACS downloads between B0 and B1.
+
+### B1. Image bump
+On epicurus:
+```
+cd /root/homeassistant
+sed -i 's|ghcr.io/home-assistant/home-assistant:2026.7.4|ghcr.io/home-assistant/home-assistant:2026.11.3|' docker-compose.yml
+grep -n 'home-assistant:' docker-compose.yml
+docker compose pull homeassistant
+docker compose up -d homeassistant      # name the service: only HA is recreated
+docker logs -f homeassistant
+```
+- Always name the service; a bare `up -d` could touch postgres, matter or esphome.
+- A bare `docker restart` keeps the old image.
+- There's no DB migration (schema 53 both sides) and no Python change.
+
+**In the log, expect:**
+- "Migrated config entries of 'hacs' to 'marketplace'"
+- "Adopting the data in 'hacs.repositories'"
+- "Took over the existing installation of 113 entities and 57 devices, 137 repair issues removed"
+- "Moved 34 dashboard resource(s)"
+- "Removed what the previous installation left behind"
+
+**Stop and roll back if** HA doesn't reach RUNNING, or the log shows a Marketplace `restore_failed`. If the restore fails, nothing was deleted, but don't retry blind.
+
+### B2. Immediate checks (Claude: `postcheck.sh b2.txt` against `b0.txt`)
+1. Version 2026.11.3 and RUNNING.
+2. **Marketplace:**
+   - `.storage/marketplace.{common,repositories,critical}` exist, and `custom_components/hacs` is gone.
+   - All 21 custom integrations are loaded. Check Frigate, Alarmo, Bermuda, adaptive_lighting and home-llm by name.
+   - No `invalid_token` repair.
+   - The only expected new repairs are `removed_*` for simpleicons and fontawesome.
+3. **"Not loaded with no error"** for custom integrations (#190450/#194302): set the image to `2026.11.2` and run `up -d homeassistant` again. It's the same storage format, so that's safe. Then re-check.
+4. **Z-Wave connected:** no zwave_js repair, and the node count matches A1.
+5. **ZHA:** no new unavailables beyond the baseline. `light.office_lights` responds to the Inovelli paddle (11.0 gives ZHA groups their own device, #188830/#195210).
+6. **Usual restart fallout:**
+   - Aqara occupancy entities restored `on` clear on the next motion.
+   - If Frigate entities are all unavailable, check the retained `frigate/available` on hermes. If it's `offline`, republish `online` retained (the command is in the homelab notes and uses the Frigate MQTT user), or `docker restart frigate` on the Frigate host.
+7. **`http:` YAML is imported into the UI (8.0):** a repair is raised. Check remote access through Nabu Casa and the proxy (the `trusted_proxies` single host).
+
+**Rollback from here:** `qm rollback 102 pre-2026.11.3` (B0 snapshot) and `qm start 102`.
+- **Not** an image-tag swap back to 7.4: `.storage/http` is now v3, and HACS has been deleted.
+- In an emergency without Proxmox: stop HA, restore the compose backup and the B0 tar, delete `.storage/marketplace.*`, then start.
+
+### B3. Marketplace updates that must come after core
+In **Settings → Marketplace**, accept the community notice first; installs stay blocked until you do. Then:
+
+| Item | To | Note |
+|---|---|---|
+| vivint | 2025.11.8 | Its cameras break on 11 until this is installed. #259: reauth can fail, so have the Vivint login ready |
+| browser_mod | 3.5.0 | Needs ≥ 2026.10 |
+| scene_presets | 2.5.0 | Needs 2026.11 |
+| pirateweather | 1.9.5 | |
+| kiosk-mode | 15.x or 16.1.0 | v15+ needed on ≥ 10.1. Marketplace can't install 16.0.0 (#195860) |
+
+Do one restart (`docker compose restart homeassistant`).
+**Check:**
+- the Vivint panel, sensors and cameras are available;
+- the browser_mod pop-ups and kiosk mode work on the wall tablets;
+- `postcheck.sh b3.txt`.
+
+### B4. Repo fixes that need the new entity IDs (Claude, PRs)
+1. **UniFi Protect thumbnails.** 8.0 removed `event_id` from the detection binary sensors.
+   - Affected: 17 automations in `packages/security/cameras/detections/*/` build `image_path` from it.
+   - Read the new `event.*` smart-detection entity IDs from the registry.
+   - Switch `event_id` to read from them, or trigger on the event entity.
+   - Until then, alerts still fire and push the `proxy_camera` view; only the thumbnail link is broken.
+2. **Vacuum battery.** `vacuum.main_floor_vacuum` (xiaomi_miio) lost `battery_level`.
+   - Point the card in `dashboards/kohbo/rooms/main_floor/vacuum.yaml` (around L250–266) at the new battery sensor, read from the registry.
+3. Dismiss the ~78 stale `deprecate_legacy_templates_*` repairs from the Yellow era.
+4. Update `docs/` and memory, including:
+   - `reference_unifi_protect_doorbell_is_event_entity`: person/animal event entities exist from 8.0;
+   - the upgrade memory entry.
+
+Process: each fix goes through `/hotfix` with a reviewer. Merging and deploying needs John's go.
+
+### B5. Soak and verify (over the following day)
+- **Z-Wave:** Aeotec power reporting, locks.
+- **ZHA:** motion-driven lights (watch #183366, motion stuck on), Inovelli bindings.
+- **Bermuda / room presence:** adjacent-room jumping (bermuda #913 on 11.3).
+- **Protect:** detections firing, and thumbnails after the B4 fix.
+- **Alexa:** voice control and announcements; home-llm / voice assistants (9.0 renamed LLM tools).
+- **Nest:** the Eco save/restore (PR #22) still holds.
+- **Friendly names:** 11.0 composes "Device Entity" names, so check dashboard cards without a `name:`.
+- **CPU:** `sensor.system_monitor_processor_use` against the baseline of about 4%.
+- **Theme:** no device uses the `rounded` or `minimalist-*` themes (card-mod breaks under them).
+
+### B6. Close-out
+- When John is satisfied, delete the snapshots: `qm delsnapshot 102 pre-2026.11.3` (and the `-b` one if taken).
+- Also remove the hermes and epicurus tarballs.
+- Remove `/etc/ha-watchdog.disabled` if it was set, and unpause the Kuma monitors.
+- Mark this plan `shipped`, and update `memory/` and the upgrade memory entry.
+
+---
+
+## Later (not part of this upgrade)
+- **Before 12.x:**
+  - cloud TTS `gender=female` in `packages/announcements/announcement_engine.yaml:153` must become `voice=` (every announcement fails on 12.x otherwise);
+  - delete `mode: storage` at `configuration.yaml:56`;
+  - check ZHA child devices against the `device_entities(device_id())` LQI/battery lookups.
+- **Before 2027.1:** replace the 7 Protect `*_uptime` sensors in `cameras_available.yaml`.
+- **Before 2027.4:** `protect_detection_watchdog.yaml:29` must use `entry_id:`.
+- card-mod → UIX (749 uses) as its own project.
+- Matter server 1.3.3 → newer, and esphome 2026.11.x: separately, not in a core window.
