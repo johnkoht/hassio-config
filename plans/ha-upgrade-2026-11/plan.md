@@ -33,15 +33,17 @@ Findings, sources and the "why" are in `plans/2026-12-ha-upgrade-report.md`. Thi
 
 ### A0. Snapshot (before anything)
 1. Run on anaxagoras:
-   `qm snapshot 102 pre-2026.11.3 --vmstate 0 --description "Before HA Core 2026.7.4 -> 2026.11.3 upgrade"`
+   `qm snapshot 102 pre-ha-2026-11-3 --vmstate 0 --description "Before HA Core 2026.7.4 -> 2026.11.3 upgrade"`
+   Proxmox rejects dots in snapshot names.
+   Also snapshot hermes (VM 100) before A1: `qm snapshot 100 pre-zwjsui-11-26-2 --vmstate 0`. hermes has no guest agent, so its snapshot is crash-consistent.
    `--vmstate 0` is near-instant and doesn't pause HA. The guest agent freezes the filesystem for a moment.
-2. Check: `qm listsnapshot 102` shows `pre-2026.11.3` under `current`. Keep the older `pre-cutover-20261107` chain as is.
+2. Check: `qm listsnapshot 102` shows `pre-ha-2026-11-3` under `current`, and `qm listsnapshot 100` shows `pre-zwjsui-11-26-2`. Keep the older `pre-cutover-20261107` chain as is.
 3. Claude: `postcheck.sh baseline-a0.txt`.
 
 **Rollback for anything in window A or B:**
-- `qm rollback 102 pre-2026.11.3 && qm start 102` on anaxagoras.
+- `qm rollback 102 pre-ha-2026-11-3 && qm start 102` on anaxagoras.
 - That also rolls back the recorder DB to the snapshot moment. History since then is lost.
-- hermes is a separate host. Its own rollback is in A1.
+- hermes has its own snapshot; its rollback is in A1.
 
 ### A1. Z-Wave JS UI 11.22.0 → 11.26.2 (hermes)
 11.x core needs server schema 51. The new server still accepts 7.4's schema 49 (`minSchemaVersion = 0`). The release notes from 11.22 to 11.26.2 show nothing breaking: a Node 24 base image and one driver-options fix.
@@ -69,6 +71,7 @@ Findings, sources and the "why" are in `plans/2026-12-ha-upgrade-report.md`. Thi
 4. **Rollback:**
    - `cp docker-compose.yml.bak-pre-11.26.2 docker-compose.yml && docker compose up -d zwave-js-ui`.
    - If the store migrated badly: stop the container, extract the tarball back into the volume, then start it.
+   - Last resort: `qm rollback 100 pre-zwjsui-11-26-2 && qm start 100` on anaxagoras. This reverts all of hermes, including mosquitto.
 5. Let it run on 11.26.2 through at least one normal evening and night before window B, so Z-Wave problems don't get mixed up with core problems.
 
 ### A2. HACS updates that must land before core
@@ -124,7 +127,7 @@ On epicurus: `docker pull ghcr.io/home-assistant/home-assistant:2026.11.3`. That
 - `ha-watchdog` ignores a stopped container and gives a freshly started one 600 s of grace. Optionally `touch /etc/ha-watchdog.disabled` on epicurus for the window, then `rm` it afterwards.
 
 ### B0. Fresh snapshot and backups
-1. On anaxagoras: `qm delsnapshot 102 pre-2026.11.3`, then `qm snapshot 102 pre-2026.11.3 --vmstate 0 --description "..."`. This retakes it so it includes window A. Or name the new one `pre-2026.11.3-b` and keep both.
+1. On anaxagoras: `qm delsnapshot 102 pre-ha-2026-11-3`, then `qm snapshot 102 pre-ha-2026-11-3 --vmstate 0 --description "..."`. This retakes it so it includes window A. Or name the new one `pre-ha-2026-11-3-b` and keep both.
 2. On epicurus:
    ```
    cd /root/homeassistant
@@ -176,7 +179,7 @@ docker logs -f homeassistant
    - If Frigate entities are all unavailable, check the retained `frigate/available` on hermes. If it's `offline`, republish `online` retained (the command is in the homelab notes and uses the Frigate MQTT user), or `docker restart frigate` on the Frigate host.
 7. **`http:` YAML is imported into the UI (8.0):** a repair is raised. Check remote access through Nabu Casa and the proxy (the `trusted_proxies` single host).
 
-**Rollback from here:** `qm rollback 102 pre-2026.11.3` (B0 snapshot) and `qm start 102`.
+**Rollback from here:** `qm rollback 102 pre-ha-2026-11-3` (or `-b`, the B0 snapshot) and `qm start 102`.
 - **Not** an image-tag swap back to 7.4: `.storage/http` is now v3, and HACS has been deleted.
 - In an emergency without Proxmox: stop HA, restore the compose backup and the B0 tar, delete `.storage/marketplace.*`, then start.
 
@@ -224,7 +227,7 @@ Process: each fix goes through `/hotfix` with a reviewer. Merging and deploying 
 - **Theme:** no device uses the `rounded` or `minimalist-*` themes (card-mod breaks under them).
 
 ### B6. Close-out
-- When John is satisfied, delete the snapshots: `qm delsnapshot 102 pre-2026.11.3` (and the `-b` one if taken).
+- When John is satisfied, delete the snapshots: `qm delsnapshot 102 pre-ha-2026-11-3` (and `pre-ha-2026-11-3-b` if taken), plus `qm delsnapshot 100 pre-zwjsui-11-26-2`.
 - Also remove the hermes and epicurus tarballs.
 - Remove `/etc/ha-watchdog.disabled` if it was set, and unpause the Kuma monitors.
 - Mark this plan `shipped`, and update `memory/` and the upgrade memory entry.
