@@ -47,7 +47,9 @@ One 11.3-specific report: custom integrations show "Not loaded" with no error, w
 - 11.27.3 shipped today; skip it.
 - Watch Aeotec ZW096 power reporting. The old #184346 was closed as a driver/interview issue. The maintainer's fix is to **re-interview the node** if it stops reporting.
 
-### 2. `llama_conversation` (home-llm) 0.4.12 → 0.5.2
+### 2. `llama_conversation` (home-llm) 0.4.12 → 0.5.2: **correction, AFTER core**
+Found during A2 on 12-07: 0.5.2 requires `openai>=3.26.0`. Core 7.4 pins `openai==2.21.0` and 11.3 pins `3.26.0`, so it fails setup on 7.4 despite its declared 2026.5 minimum. It's installed but left unloaded until the core bump; only a test pipeline uses it.
+
 0.4.12 imports `async_track_state_change`, which is removed in 11, so the integration won't load (home-llm #416). 0.5.1+ also fixes a `pip_kwargs()` TypeError (#419). Its minimum is 2026.5, so it's safe on 7.4.
 - **0.5.0 is a breaking release.** It moves to the HA chat API and drops the text-generation-webui backend. All our live entries are Ollama-backed, which is supported. There are 7 entries (one disabled), so it's worth pruning while there.
 

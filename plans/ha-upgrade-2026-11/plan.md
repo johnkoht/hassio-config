@@ -79,7 +79,6 @@ Do these in HACS, then do **one** HA restart at the end: `cd /root/homeassistant
 
 | Order | Item | To | Why / watch |
 |---|---|---|---|
-| 1 | home-llm (`llama_conversation`) | 0.5.2 | 0.4.12 won't load on 11.x. **0.5.0 is a breaking release** (HA chat API). All live entries are Ollama-backed, which is still supported. Optionally prune the 7 entries (one is disabled) |
 | 2 | alexa_media | 5.24.1 | 5.15.7 fails to import on 10+ (aiofiles pin) |
 | 3 | Bubble-Card | 3.4.3 | Pop-ups can't be clicked on 11.x. **Don't edit pop-ups in the UI editor afterwards**: 3.4 migrates a card one way when it's edited |
 | 4 | pirateweather | 1.9.3 | Not 1.9.5 yet (it needs 10.x) |
@@ -87,10 +86,12 @@ Do these in HACS, then do **one** HA restart at the end: `cd /root/homeassistant
 | 6 | smartthinq_sensors | uninstall | Orphan (no config entry; LG login has been broken upstream since 09-23) |
 | 7 | SmartThings integration | delete | 22 dead "Unavailable" devices, including a Z-Wave switch whose shape fails SmartThings setup on 10.x/11.x. Nothing references it |
 
-**Don't** update vivint, browser_mod, scene_presets or kiosk-mode yet: those need the new core.
+**Don't** update vivint, browser_mod, scene_presets, kiosk-mode or home-llm yet: those need the new core.
+
+**home-llm is after-core (found 12-07).** 0.5.2 needs `openai>=3.26`. 7.4 core pins `openai==2.21.0` and 11.3 pins `3.26.0`, so it can't set up on 7.4. It was installed in A2 and has been left unloaded until B1. It is used only by the test pipeline "Ollama New"; the preferred pipeline is ChatGPT.
 
 **Checks** (Claude, `postcheck.sh a2.txt` against `a1.txt`):
-- `llama_conversation` and `alexa_media` entries loaded.
+- `alexa_media` entries loaded. `llama_conversation` stays not-loaded until B1 (expected).
 - No new not-loaded entries.
 - Announcements still play: trigger one test announcement.
 - Kohbo pop-ups open and close on a phone and on a wall tablet.
@@ -188,6 +189,7 @@ In **Settings → Marketplace**, accept the community notice first; installs sta
 
 | Item | To | Note |
 |---|---|---|
+| home-llm | 0.5.2 (already on disk) | Loads once core ships openai 3.26. Check its entries load and the "Ollama New" pipeline answers. 0.5.0 moved to the HA chat API |
 | vivint | 2025.11.8 | Its cameras break on 11 until this is installed. #259: reauth can fail, so have the Vivint login ready |
 | browser_mod | 3.5.0 | Needs ≥ 2026.10 |
 | scene_presets | 2.5.0 | Needs 2026.11 |
