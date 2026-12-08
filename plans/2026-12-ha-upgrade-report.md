@@ -88,6 +88,33 @@ On 11.x pop-ups render behind the backdrop and can't be clicked (#2689, #2694). 
 | kiosk-mode 14.0.2 | → v15+ is required on 10.1+, and the notes say don't install it on older HA. Marketplace can't install 16.0.0 (#195860); use **15.x or 16.1.0** |
 | HACS | Nothing to do: Marketplace migrates it. Check **Settings → Marketplace** lists everything and update entities carried over |
 
+## HACS → Marketplace (11.0): low risk
+
+Read from core `marketplace/migration.py` at 2026.11.3 and the 34 `integration: marketplace` issues.
+
+- **What it does on first start:**
+  - renames the `hacs` config entry to `marketplace`, keeping the GitHub token;
+  - moves the 113 HACS entities to the new platform, keeping their entity_ids;
+  - deletes the 137 stale `hacs` repairs;
+  - rewrites the 34 storage-mode Lovelace resources from `/hacsfiles/X` to `/local/community/X`;
+  - copies `hacs.*` storage into `marketplace.*`.
+  It deletes `custom_components/hacs` and `hacs.*` **only after the copy succeeds**. It's idempotent and is skipped in safe/recovery mode.
+- **Why we're clean:**
+  - no stray files in the `custom_components/` root (cause of #190450/#193669);
+  - no custom repositories;
+  - no duplicate domains (#190454);
+  - every folder has a HACS record (#192802);
+  - integration folders themselves are never touched.
+- `frontend: extra_module_url` is not rewritten. It's moved to `/local/community/...` ahead of time (this PR).
+- **Expected leftovers:** `removed_*` repairs for simpleicons and fontawesome (dropped from the catalog, still installed). Open **Settings → Marketplace** once and accept the notice; installs and updates stay blocked until you do.
+- **Verify:**
+  - the log shows "Migrated config entries of 'hacs' to 'marketplace'" and "Took over … 113 entities";
+  - `.storage/marketplace.*` exists;
+  - all 21 custom integrations are loaded (check Frigate);
+  - `lovelace_resources` has no `/hacsfiles`;
+  - no `invalid_token` repair (#191928).
+- **Rollback** is the VM snapshot. The rewritten `/local/community` resources also work on 7.4.
+
 ## Post-upgrade fixes (need the new entity IDs; do right after Core is up)
 
 1. **UniFi Protect `event_id` (8.0, PR #174948).** Still 17 files in `packages/security/cameras/detections/*/` build `/api/unifiprotect/thumbnail/{nvr}/{event_id}` from `trigger.to_state.attributes.event_id`. Alerts still fire; the thumbnail link breaks.
@@ -135,7 +162,7 @@ On 11.x pop-ups render behind the backdrop and can't be clicked (#2689, #2694). 
 3. Repo PR: delete the picotts block, the Tempest weather file and `kids_sleeping.yml`. Dismiss the stale template repairs.
 
 **Window B: core (John picks the moment; a recreate drops the house briefly)**
-4. VM snapshot `pre-2026.11.3`, compose backup, confirm the 04:30 backup.
+4. VM snapshot `qm snapshot 102 pre-2026.11.3 --vmstate 0` on the Proxmox host (also taken before window A), compose backup, confirm the 04:30 backup. Don't start HACS downloads in between.
 5. Edit the `homeassistant` image line to `2026.11.3`, then `docker compose pull homeassistant && docker compose up -d homeassistant`. No DB migration; watch `docker logs -f homeassistant` for the Marketplace migration.
 6. If custom integrations show "Not loaded" with no error, set the tag to `2026.11.2` and recreate. Same storage formats, so that's safe.
 7. AFTER-core HACS: vivint 2025.11.8, browser_mod 3.5.0, scene_presets 2.5.0, pirateweather 1.9.5, kiosk-mode 15/16.1.
