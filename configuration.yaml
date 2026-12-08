@@ -9,14 +9,6 @@ homeassistant:
 
 prometheus:
 
-# Text to speech
-tts:
-  - platform: picotts
-    language: en-GB
-#   - platform: google_translate
-#     #base_url: !secret base_url
-#     service_name: google_say
-
 #group: !include groups.yaml
 group: !include_dir_merge_named group
 automation: !include automations.yaml
