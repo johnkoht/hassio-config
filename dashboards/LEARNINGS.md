@@ -73,3 +73,7 @@ automations do. Sensors page Power section, 2026-10-29.
 
 - **First `!secret` in the dashboard.** YAML-mode Lovelace resolves it (`lovelace/dashboard.py`), and an undefined key fails the WHOLE dashboard. Add `john_ha_user_id` and `cristina_ha_user_id` to the host `secrets.yaml` before deploy; placeholders live in `secrets.fake.yaml`. Test dashboard loaders must accept `!secret`.
 - **First `condition: user` per-user rows.** One block per person in `home/_quick_actions_popup.yaml`; visibility rules live in `packages/house/quick_actions/` sensors, not in the card.
+
+## iOS status bar (HA 2026.12, 2026-12-11)
+
+- **The page now runs under the iOS status bar.** kiosk-mode puts `--safe-area-inset-top` on `#view`, so content shifts down by the inset. A fixed top element needs `top: var(--safe-area-inset-top, 0px)`. At `top: 0` it sits behind the clock, iOS blurs it, and a blank band opens up (`card_mod/kohbo_nested_page_toolbar.yaml`).
