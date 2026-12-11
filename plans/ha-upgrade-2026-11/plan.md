@@ -1,7 +1,7 @@
 ---
 title: HA Core upgrade 2026.7.4 → 2026.12.2
 slug: ha-upgrade-2026-11
-status: in-progress
+status: shipped
 created: 2026-12-07
 has_pre_mortem: false
 has_review: false
