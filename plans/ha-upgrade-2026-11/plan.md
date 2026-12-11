@@ -239,7 +239,7 @@ Process: each fix goes through `/hotfix` with a reviewer. Merging and deploying 
 - **Theme:** no device uses the `rounded` or `minimalist-*` themes (card-mod breaks under them).
 
 ### B6. Close-out
-- When John is satisfied, delete the snapshots: `qm delsnapshot 102 pre-ha-2026-12-2` and `pre-ha-2026-11-3`, plus `qm delsnapshot 100 pre-zwjsui-11-26-2`.
+- When John is satisfied, delete the snapshots (one name per command): `qm delsnapshot 102 pre-ha-2026-12-2`, `qm delsnapshot 102 pre-ha-2026-11-3`, `qm delsnapshot 100 pre-zwjsui-11-26-2`.
 - Remove the unused images on epicurus (`2026.11.3`, then `2026.7.4`).
 - Also remove the hermes and epicurus tarballs.
 - Remove `/etc/ha-watchdog.disabled` if it was set, and unpause the Kuma monitors.
