@@ -16,16 +16,17 @@ from jinja2.sandbox import SandboxedEnvironment
 REPO = Path(__file__).resolve().parent.parent
 COMED = REPO / "packages/energy/comed/comed_day_ahead_derived.yaml"
 FILTER_WITH_ARGS = re.compile(r"\|\s*(first|last)\s*\(")
-SCAN_DIRS = ["packages", "sensors", "binary_sensors", "scripts", "automation", "dashboards"]
+SKIP_DIRS = {".git", ".claude", "custom_components", "www", "tests", "node_modules", ".venv"}
 
 
 def test_no_first_or_last_filter_with_arguments():
     hits = []
-    for d in SCAN_DIRS:
-        for path in (REPO / d).rglob("*.yaml"):
-            for n, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
-                if FILTER_WITH_ARGS.search(line):
-                    hits.append(f"{path.relative_to(REPO)}:{n}")
+    for path in REPO.rglob("*"):
+        if path.suffix not in (".yaml", ".yml") or SKIP_DIRS & set(path.relative_to(REPO).parts):
+            continue
+        for n, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
+            if FILTER_WITH_ARGS.search(line):
+                hits.append(f"{path.relative_to(REPO)}:{n}")
     assert not hits, f"first/last take no arguments; slice instead: {hits}"
 
 
