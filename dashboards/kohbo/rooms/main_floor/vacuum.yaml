@@ -257,7 +257,8 @@ cards:
             icon: mdi:battery
             state_display: |
               [[[
-                return Math.round(parseFloat(entity.state)) + '%'
+                const v = Math.round(parseFloat(entity.state));
+                return isNaN(v) ? '--' : v + '%'
               ]]]
             state:
               - operator: template
