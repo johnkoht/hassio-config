@@ -21,3 +21,5 @@
 **`auto` can resolve to no speakers.** A leak alert with no announceable room occupied renders `[]` and nobody hears it. It was already true through the queue; falling back to `all` is a backlog candidate.
 
 **Leak notifier waits on the script.** `leak_voice_announcement` is a REST call to `script/critical_announcement` with a 10 s timeout, which is why the engine is started with `script.turn_on` and not a blocking call.
+
+**Cloud TTS has no `gender` since 12.0.** The engine URL names the voice (`voice=LibbyNeural`, the en-GB female default). Don't add `gender=` back: 12.x rejects it and every announcement fails.

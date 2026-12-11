@@ -33,5 +33,7 @@ def tts_template():
 def test_message_survives_url_round_trip(message):
     url = Environment(undefined=StrictUndefined).from_string(tts_template()).render(speech_message=message)
     query = parse_qs(urlsplit(url).query, keep_blank_values=True)
-    assert set(query) == {"message", "language", "gender"}
+    assert set(query) == {"message", "language", "voice"}
+    # 12.0 removed cloud TTS `gender`; `voice` is the only selector
+    assert query["voice"] == ["LibbyNeural"]
     assert query["message"] == [message]
