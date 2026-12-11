@@ -150,7 +150,7 @@ script:
       - action: media_player.play_media
         data:
           entity_id: "{{ media_players }}"
-          media_content_id: "media-source://tts/cloud?message={{ speech_message | urlencode }}&language=en-GB&gender=female"
+          media_content_id: "media-source://tts/cloud?message={{ speech_message | urlencode }}&language=en-GB&voice=LibbyNeural"
           media_content_type: music
           announce: true
           extra:
