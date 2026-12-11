@@ -59,11 +59,14 @@ def _render(event_type, event_id, age_s, smart_event="event.cam_smart_detection"
         now=lambda: NOW,
         config_entry_id=lambda e: "NVR",
     )
+    env.filters["as_datetime"] = datetime.fromisoformat
+    env.globals["as_datetime"] = datetime.fromisoformat
     return env.from_string(_seq_var("image_path")).render(
         smart_event=smart_event or "",
         detection_type="person",
         detection_entity="binary_sensor.cam_person_detected",
         proxy_camera="camera.proxy_cam",
+        since=(NOW - timedelta(seconds=5)).isoformat(),
     ).strip()
 
 
@@ -74,6 +77,7 @@ def test_thumbnail_when_event_is_fresh_and_matches():
 @pytest.mark.parametrize("event_type,event_id,age", [
     ("animal", "abc123", 2),     # different detection
     ("person", "abc123", 120),   # stale event from an earlier detection
+    ("person", "abc123", 8),     # same type, but from a detection before this run
     ("person", None, 2),         # no id
 ])
 def test_falls_back_to_proxy_frame(event_type, event_id, age):

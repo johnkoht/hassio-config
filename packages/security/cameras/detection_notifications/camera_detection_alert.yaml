@@ -57,6 +57,8 @@ script:
       # smart_detection event entity carries it and can land a moment later,
       # so wait briefly; without it, fall back to a frame from the proxy camera.
       - variables:
+          # An event up to 5 s before this run counts; older ones are a previous detection
+          since: "{{ (now() - timedelta(seconds=5)).isoformat() }}"
           smart_event: >-
             {{ device_entities(device_id(detection_entity)) | select('match', 'event\\..*_smart_detection$') | first | default('') }}
       - if:
@@ -65,14 +67,14 @@ script:
         then:
           - wait_template: >-
               {{ is_state_attr(smart_event, 'event_type', detection_type)
-                 and (now() - states[smart_event].last_changed).total_seconds() < 30 }}
+                 and states[smart_event].last_changed >= as_datetime(since) }}
             timeout: "00:00:03"
             continue_on_timeout: true
       - variables:
           image_path: >-
             {%- set e = states[smart_event] if smart_event else none -%}
             {%- if e and e.attributes.event_type == detection_type and e.attributes.event_id
-                  and (now() - e.last_changed).total_seconds() < 30 -%}
+                  and e.last_changed >= as_datetime(since) -%}
               /api/unifiprotect/thumbnail/{{ config_entry_id(detection_entity) }}/{{ e.attributes.event_id }}
             {%- else -%}
               /api/camera_proxy/{{ proxy_camera }}
