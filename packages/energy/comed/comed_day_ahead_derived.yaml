@@ -94,7 +94,7 @@ template:
                 {% set cheapest.data = cheapest.data + [{'hour': i, 'price': prices[i]}] %}
               {% endif %}
             {% endfor %}
-            {{ cheapest.data | sort(attribute='price') | map(attribute='hour') | list | first(6) }}
+            {{ (cheapest.data | sort(attribute='price') | map(attribute='hour') | list)[:6] }}
           count: 6
 
       #-----------------------------------------------------------------------
