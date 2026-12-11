@@ -249,21 +249,23 @@ cards:
         card_mod: !include /config/dashboards/templates/includes/card_mod/base/kohbo_horizontal_stack_bg.yaml
         cards:
           # Battery level
+          # Battery is its own sensor since 2026.8 (vacuum lost battery_level)
           - type: custom:button-card
-            entity: vacuum.main_floor_vacuum
+            entity: sensor.main_floor_vacuum_battery
             name: Battery Level
             template: kohbo_security_item
             icon: mdi:battery
             state_display: |
               [[[
-                return entity.attributes.battery_level + '%'
+                const v = Math.round(parseFloat(entity.state));
+                return isNaN(v) ? '--' : v + '%'
               ]]]
             state:
               - operator: template
-                value:  "[[[ return Math.round(parseFloat(entity.attributes.battery_level)) <= 20 ]]]"
+                value:  "[[[ return Math.round(parseFloat(entity.state)) <= 20 ]]]"
                 color: var(--error-color)
               - operator: template
-                value:  "[[[ return Math.round(parseFloat(entity.attributes.battery_level)) > 20 && Math.round(parseFloat(entity.attributes.battery_level)) < 60 ]]]"
+                value:  "[[[ return Math.round(parseFloat(entity.state)) > 20 && Math.round(parseFloat(entity.state)) < 60 ]]]"
                 color: var(--warning-color)
           # Cleaning Area
           - type: custom:button-card
