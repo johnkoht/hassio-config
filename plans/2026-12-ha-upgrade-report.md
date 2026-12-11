@@ -4,6 +4,8 @@
 **Host:** epicurus (Docker; image pinned in `/root/homeassistant/docker-compose.yml`)
 **Generated with:** `.claude/skills/ha-upgrade-check`. Supersedes `plans/2026-10-ha-upgrade-report.md` (target 9.4, never run).
 
+> **2026-12-10: target is now 2026.12.2** (orjson CVEs; no 11.x fix). The 12.x delta (version bumps, watch items, open bugs) is in the runbook `plans/ha-upgrade-2026-11/plan.md`. Findings below still hold for 7.4 → 11.x.
+
 ## Current state
 
 | Component | Installed | Notes |
