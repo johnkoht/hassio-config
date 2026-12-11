@@ -71,3 +71,11 @@ def test_playroom_plug_tiles_have_no_confirmation():
 def test_bay_window_plug_has_no_power_sensor():
     tile = next(t for t in _playroom_plug_tiles() if t["entity"] == "switch.smart_plug_18_switch")
     assert "power_sensor" not in (tile.get("variables") or {})
+
+
+def test_fixed_page_toolbar_clears_ios_status_bar():
+    # HA 2026.12 draws the page under the iOS status bar; a toolbar pinned at
+    # top: 0 sits behind it, gets blurred by iOS, and leaves a blank band.
+    css = _load(DASH / "templates/includes/card_mod/kohbo_nested_page_toolbar.yaml")["style"]["."]
+    assert "top: var(--safe-area-inset-top, 0px)" in css
+    assert "top: 0px" not in css
