@@ -51,3 +51,7 @@ entity is `camera.g5_turret_ultra_high_resolution_channel` (the earlier
 Frigate's, not Protect's.
 
 A new `platform: proxy` file only appears after an HA restart, not a reload.
+
+## Detection thumbnails come from the smart_detection event entity
+
+Since 2026.8 the Protect detection binary_sensors carry no `event_id`, so the alert image was a broken `/api/unifiprotect/thumbnail/<nvr>/` link (it hit us on the 12-11 jump from 7.4). The detection automations now pass `detection_entity`, and `camera_detection_alert` finds the camera's `event.*_smart_detection` by device, waits up to 3 s for it to fire with the same type (an event from up to 5 s before the run counts; older is a previous detection), and uses its `event_id`. Otherwise the image is a frame from the proxy camera. The event entities ride the public WS feed (they froze fleet-wide on 09-08), hence the fallback.

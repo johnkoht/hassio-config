@@ -10,9 +10,6 @@ automation:
         to: "on"
         variables:
           camera_name: "Backyard Pool Camera"
-          nvr_id: "{{ config_entry_id(trigger.entity_id) }}"
-          event_id: "{{ trigger.to_state.attributes.event_id }}"
-          image_path: /api/unifiprotect/thumbnail/{{ nvr_id }}/{{ event_id }}
           proxy_camera: camera.camera_proxy_camera_backyard_pool_high_resolution_channel
           snooze_timer: timer.backyard_pool_camera_notifications_snooze_timer
           notifications_boolean: input_boolean.backyard_pool_camera_notifications
@@ -42,7 +39,7 @@ automation:
         data:
           detection_type: "animal"
           camera_name: "{{ camera_name }}"
-          image_path: "{{ image_path }}"
+          detection_entity: "{{ trigger.entity_id }}"
           proxy_camera: "{{ proxy_camera }}"
           snooze_timer: "{{ snooze_timer }}"
           notifications_boolean: "{{ notifications_boolean }}"

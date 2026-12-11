@@ -17,10 +17,10 @@ script:
         name: Camera
         description: The Camera device that triggered the detection
         example: "camera.backyard_south_camera_high"
-      image_path:
-        name: Image Path
-        description: A URL to the image that we can send with the notification
-        example: "/api/unifiprotect/thumbnail/de6377033b8c80f45813234a37a9389f/66bd12d000810303e401b870"
+      detection_entity:
+        name: Detection Entity
+        description: The Protect detection binary_sensor that fired; used to find the event thumbnail
+        example: "binary_sensor.backyard_pool_person_detected"
       video_path:
         name: Video Path
         description: A URL to the video that we can send with the notification
@@ -52,6 +52,33 @@ script:
       - condition: state
         entity_id: binary_sensor.somebody_just_arrived
         state: "off"
+
+      # Since 2026.8 the detection binary_sensor has no event_id. The camera's
+      # smart_detection event entity carries it and can land a moment later,
+      # so wait briefly; without it, fall back to a frame from the proxy camera.
+      - variables:
+          # An event up to 5 s before this run counts; older ones are a previous detection
+          since: "{{ (now() - timedelta(seconds=5)).isoformat() }}"
+          smart_event: >-
+            {{ device_entities(device_id(detection_entity)) | select('match', 'event\\..*_smart_detection$') | first | default('') }}
+      - if:
+          - condition: template
+            value_template: "{{ smart_event != '' }}"
+        then:
+          - wait_template: >-
+              {{ is_state_attr(smart_event, 'event_type', detection_type)
+                 and states[smart_event].last_changed >= as_datetime(since) }}
+            timeout: "00:00:03"
+            continue_on_timeout: true
+      - variables:
+          image_path: >-
+            {%- set e = states[smart_event] if smart_event else none -%}
+            {%- if e and e.attributes.event_type == detection_type and e.attributes.event_id
+                  and e.last_changed >= as_datetime(since) -%}
+              /api/unifiprotect/thumbnail/{{ config_entry_id(detection_entity) }}/{{ e.attributes.event_id }}
+            {%- else -%}
+              /api/camera_proxy/{{ proxy_camera }}
+            {%- endif -%}
 
       # If the house is occupied AND a TV is ON, display on TV with snapshot
       - choose:
