@@ -1,5 +1,13 @@
 # Garage Door Group
 #
+# device_class: garage makes HA 2026.12+ draw a garage door in the
+# more-info control; groups don't inherit it from their members.
+#
+homeassistant:
+  customize:
+    cover.garage_doors:
+      device_class: garage
+
 cover:
   - platform: group
     name: Garage Doors
