@@ -18,10 +18,111 @@ cards:
       - navigation_path: /dashboard-kohbo/security
       - settings_path: '#garage_doors_settings_popup'
 
-  - type: custom:more-info-card
-    entity: cover.garage_doors
-    title: Garage Doors
-    card_mod: !include /config/dashboards/templates/includes/card_mod/kohbo_more_info_card_mod.yaml
+  #
+  # Garage Doors control: lock-style pill that drags like a cover
+  #
+  - type: custom:stack-in-card
+    mode: vertical
+    card_mod:
+      style: |
+        ha-card {
+          padding: 40px 20px 20px 20px !important;
+        }
+    cards:
+      # State header
+      - type: custom:button-card
+        entity: cover.garage_doors
+        show_icon: false
+        show_state: false
+        show_label: true
+        show_last_changed: true
+        name: |
+          [[[
+            const pos = entity.attributes.current_position;
+            const s = entity.state.charAt(0).toUpperCase() + entity.state.slice(1);
+            return entity.state === 'open' && pos > 0 && pos < 100 ? `${s} · ${pos}%` : s;
+          ]]]
+        tap_action:
+          action: none
+        styles:
+          card:
+            - background: none
+            - box-shadow: none
+            - padding: 0 0 24px 0
+          name:
+            - font-size: 36px
+            - line-height: 44px
+          label:
+            - font-size: 14px
+            - font-weight: 500
+
+      # Position pill (drag; fill is the door, closed = full)
+      - type: custom:my-slider-v2
+        entity: cover.garage_doors
+        # A page scroll starting on the pill must not move the doors
+        disableScroll: true
+        styles:
+          card:
+            - width: 130px
+            - height: 320px
+            - margin: 0 auto
+            - background: none
+            - box-shadow: none
+          container:
+            - border-radius: 32px
+            - background: none
+          track:
+            - background: >
+                [[[ return entity.state === 'closed'
+                  ? 'color-mix(in srgb, var(--success-color) 20%, transparent)'
+                  : 'color-mix(in srgb, var(--error-color) 20%, transparent)' ]]]
+          progress:
+            - background: >
+                [[[ return entity.state === 'closed' ? 'var(--success-color)' : 'var(--error-color)' ]]]
+            - border-radius: 28px
+          thumb:
+            - display: none
+
+      # Open / Stop / Close
+      - type: horizontal-stack
+        card_mod:
+          style:
+            hui-horizontal-stack-card$: |
+              #root {
+                justify-content: center;
+                gap: 12px !important;
+                padding: 24px 0 0 0;
+              }
+        cards:
+          - type: custom:button-card
+            template: kohbo_chip_icon_action_card
+            entity: cover.garage_doors
+            icon: mdi:arrow-up
+            tap_action:
+              action: perform-action
+              perform_action: cover.open_cover
+              haptic: heavy
+              target:
+                entity_id: cover.garage_doors
+          - type: custom:button-card
+            template: kohbo_chip_icon_action_card
+            icon: mdi:stop
+            tap_action:
+              action: perform-action
+              perform_action: cover.stop_cover
+              haptic: heavy
+              target:
+                entity_id: cover.garage_doors
+          - type: custom:button-card
+            template: kohbo_chip_icon_action_card
+            entity: cover.garage_doors
+            icon: mdi:arrow-down
+            tap_action:
+              action: perform-action
+              perform_action: cover.close_cover
+              haptic: success
+              target:
+                entity_id: cover.garage_doors
 
 
   #

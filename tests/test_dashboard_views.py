@@ -90,3 +90,16 @@ def test_tabbed_header_navbars_clear_ios_status_bar():
         text = p.read_text()
         assert "top: 60px" not in text, p
         assert "top: calc(60px + var(--safe-area-inset-top, 0px))" in text, p
+
+
+def test_garage_page_uses_lock_style_position_pill():
+    # HA 2026.12's cover drawing is a wide square; the page uses a vertical
+    # my-slider-v2 pill (lock look) that still sets the position.
+    page = _load(DASH / "kohbo/security/pages/garage_doors.yaml")
+    text = (DASH / "kohbo/security/pages/garage_doors.yaml").read_text()
+    assert "custom:more-info-card" not in text
+    stack = next(c for c in page["cards"] if c.get("type") == "custom:stack-in-card")
+    slider = next(c for c in stack["cards"] if c.get("type") == "custom:my-slider-v2")
+    assert slider["entity"] == "cover.garage_doors"
+    assert any("width" in s for s in slider["styles"]["card"])
+    assert slider["disableScroll"] is True  # a scroll must not move the doors
