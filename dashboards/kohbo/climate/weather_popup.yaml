@@ -332,51 +332,28 @@ cards:
       #
       - type: custom:clock-weather-card
         entity: weather.pirateweather
-        forecast_rows: 7
-        animated_icon: true
-        date_pattern: ccc, d.MM.yy
-        hide_today_section: true
-        hide_clock: true
+        sections:
+          header:
+            hide: true
+          forecast_strip:
+            hide: true
+          forecast_list:
+            forecast_type: daily
+            count: 7
+            row_height: 32px
+            bar_thickness: 6px
+            font_size: 13px
         card_mod:
           style: |
-            clock-weather-card-forecast-row {
-              border: 1px solid var(--divider-color);
-              border-radius: 6px;
-              padding: 12px;
-              margin-bottom: 10px;
-              grid-template-columns: 40px 30px 2.1rem auto 2.1rem !important;
-
-              forecast-text {
-                font-size: 13px;
-                color: var(--secondary-text-color);
-              }
-
-              forecast-text:first-child {
-                font-weight: 700;
-                font-size: 15px;
-                color: var(--primary-text-color);
-              }
-
-              forecast-temperature-bar {
-                height: 6px !important;
-                border-radius: 3px !important;
-              }
-
-              forecast-temperature-bar-current-indicator {
-                opacity: 1;
-                box-shadow: none;
-                border: none;
-              }
-
-              forecast-temperature-bar-current-indicator-dot {
-                width: 6px !important;
-                height: 6px !important;
-                border-radius: 50% !important;
-                box-shadow: none;
-                border: none;
-              }
+            clock-weather-card-forecast-list .rows {
+              color: var(--secondary-text-color);
             }
 
+            clock-weather-card-forecast-list-item .label {
+              font-weight: 700;
+              font-size: 15px;
+              color: var(--primary-text-color);
+            }
 
 
   #
