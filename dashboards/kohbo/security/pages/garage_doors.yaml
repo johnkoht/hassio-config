@@ -59,6 +59,8 @@ cards:
       # Position pill (drag; fill is the door, closed = full)
       - type: custom:my-slider-v2
         entity: cover.garage_doors
+        # A page scroll starting on the pill must not move the doors
+        disableScroll: true
         styles:
           card:
             - width: 130px

@@ -102,3 +102,4 @@ def test_garage_page_uses_lock_style_position_pill():
     slider = next(c for c in stack["cards"] if c.get("type") == "custom:my-slider-v2")
     assert slider["entity"] == "cover.garage_doors"
     assert any("width" in s for s in slider["styles"]["card"])
+    assert slider["disableScroll"] is True  # a scroll must not move the doors
