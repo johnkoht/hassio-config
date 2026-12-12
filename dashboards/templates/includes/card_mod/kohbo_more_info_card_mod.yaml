@@ -31,6 +31,21 @@ style:
     .buttons {
       display: none !important;
     }
+  # Cover drawing (HA 2026.12+) tinted like the lock control: door in the
+  # state colour, frame and open gap in a 20% tint of it.
+  more-info-content$ more-info-cover$ ha-state-control-cover$: |
+    .control, .control.dark {
+      {% set c = 'var(--success-color)' if is_state(config.entity, 'closed') else 'var(--error-color)' %}
+      --cover-drawing-fabric: {{ c }};
+      --cover-drawing-fabric-edge: color-mix(in srgb, {{ c }} 70%, black);
+      --cover-drawing-seam: color-mix(in srgb, {{ c }} 75%, black);
+      --cover-drawing-lift: color-mix(in srgb, {{ c }} 80%, white);
+      --cover-drawing-frame: color-mix(in srgb, {{ c }} 20%, var(--card-background-color));
+      --cover-drawing-sky-top: color-mix(in srgb, {{ c }} 12%, var(--card-background-color));
+      --cover-drawing-sky-bottom: color-mix(in srgb, {{ c }} 12%, var(--card-background-color));
+      --cover-drawing-sky-warm: color-mix(in srgb, {{ c }} 12%, var(--card-background-color));
+      --cover-drawing-sky-cool: color-mix(in srgb, {{ c }} 12%, var(--card-background-color));
+    }
   $: |
     h1 {
       display: none !important;
