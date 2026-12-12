@@ -271,7 +271,7 @@ Uses `kohbo_room_temperature_card` decluttering template.
 - `thermostat` - Thermostat control card
 - `custom:simple-weather-card` - Enhanced weather display
 - `custom:apexcharts-card` - Precipitation and forecast graphs
-- `custom:clock-weather-card` - Daily forecast display
+- `custom:clock-weather-card` - Daily forecast list (v3 `sections:` config)
 - `custom:horizon-card` - Sun/moon phase visualization
 - `custom:mini-graph-card` - Temperature history graphs
 
