@@ -76,4 +76,4 @@ automations do. Sensors page Power section, 2026-10-29.
 
 ## iOS status bar (HA 2026.12, 2026-12-11)
 
-- **The page now runs under the iOS status bar.** kiosk-mode puts `--safe-area-inset-top` on `#view`, so content shifts down by the inset. A fixed top element needs `top: var(--safe-area-inset-top, 0px)`. At `top: 0` it sits behind the clock, iOS blurs it, and a blank band opens up (`card_mod/kohbo_nested_page_toolbar.yaml`).
+- **The page now runs under the iOS status bar.** kiosk-mode puts `--safe-area-inset-top` on `#view`, so content shifts down by the inset. A fixed top element needs `top: var(--safe-area-inset-top, 0px)`. At `top: 0` it sits behind the clock, iOS blurs it, and a blank band opens up (`card_mod/kohbo_nested_page_toolbar.yaml`). The tab bars in the `*_header.yaml` includes need `top: calc(60px + var(--safe-area-inset-top, 0px))`.

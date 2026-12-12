@@ -44,7 +44,7 @@ card:
         show_popup_label_backgrounds: true
       styles: |
         .navbar {
-          top: 60px !important;
+          top: calc(60px + var(--safe-area-inset-top, 0px)) !important;
           bottom: auto !important;
         }
 

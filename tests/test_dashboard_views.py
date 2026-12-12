@@ -79,3 +79,14 @@ def test_fixed_page_toolbar_clears_ios_status_bar():
     css = _load(DASH / "templates/includes/card_mod/kohbo_nested_page_toolbar.yaml")["style"]["."]
     assert "top: var(--safe-area-inset-top, 0px)" in css
     assert "top: 0px" not in css
+
+
+def test_tabbed_header_navbars_clear_ios_status_bar():
+    # The tab bar sits under the fixed toolbar; both must shift by the inset.
+    headers = [p for p in (DASH / "templates/includes").rglob("*header*.yaml")
+               if "navbar-card" in p.read_text()]
+    assert len(headers) >= 6
+    for p in headers:
+        text = p.read_text()
+        assert "top: 60px" not in text, p
+        assert "top: calc(60px + var(--safe-area-inset-top, 0px))" in text, p
