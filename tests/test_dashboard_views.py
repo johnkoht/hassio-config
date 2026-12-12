@@ -79,6 +79,8 @@ def test_fixed_page_toolbar_clears_ios_status_bar():
     css = _load(DASH / "templates/includes/card_mod/kohbo_nested_page_toolbar.yaml")["style"]["."]
     assert "top: var(--safe-area-inset-top, 0px)" in css
     assert "top: 0px" not in css
+    # The band above it must be painted, or content scrolls through under the clock.
+    assert "box-shadow: 0 calc(-1 * var(--safe-area-inset-top, 0px)) 0 0 var(--app-header-background-color)" in css
 
 
 def test_tabbed_header_navbars_clear_ios_status_bar():

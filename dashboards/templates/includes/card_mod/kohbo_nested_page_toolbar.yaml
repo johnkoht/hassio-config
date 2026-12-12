@@ -11,6 +11,8 @@ style:
       width: 100% !important;
       padding: 5px 19px !important;
       border-radius: 0 !important;
+      /* Fill the iOS status-bar band above the toolbar so content scrolls under it. */
+      box-shadow: 0 calc(-1 * var(--safe-area-inset-top, 0px)) 0 0 var(--app-header-background-color) !important;
     }
 
   hui-horizontal-stack-card$: |
