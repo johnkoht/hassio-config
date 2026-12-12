@@ -92,14 +92,12 @@ def test_tabbed_header_navbars_clear_ios_status_bar():
         assert "top: calc(60px + var(--safe-area-inset-top, 0px))" in text, p
 
 
-def test_garage_page_uses_lock_style_position_pill():
-    # HA 2026.12's cover drawing is a wide square; the page uses a vertical
-    # my-slider-v2 pill (lock look) that still sets the position.
-    page = _load(DASH / "kohbo/security/pages/garage_doors.yaml")
+
+def test_garage_page_uses_tinted_native_cover_control():
+    # Native cover drawing (needs device_class garage on the group), tinted
+    # lock-style through the shared more-info card_mod.
     text = (DASH / "kohbo/security/pages/garage_doors.yaml").read_text()
-    assert "custom:more-info-card" not in text
-    stack = next(c for c in page["cards"] if c.get("type") == "custom:stack-in-card")
-    slider = next(c for c in stack["cards"] if c.get("type") == "custom:my-slider-v2")
-    assert slider["entity"] == "cover.garage_doors"
-    assert any("width" in s for s in slider["styles"]["card"])
-    assert slider["disableScroll"] is True  # a scroll must not move the doors
+    assert "custom:more-info-card" in text and "my-slider-v2" not in text
+    mod = _load(DASH / "templates/includes/card_mod/kohbo_more_info_card_mod.yaml")
+    css = mod["style"]["more-info-content$ more-info-cover$ ha-state-control-cover$"]
+    assert "--cover-drawing-fabric" in css and "config.entity" in css
