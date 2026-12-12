@@ -99,7 +99,7 @@ All of these must be installed for the dashboard to render correctly:
 |---|---|
 | [button-card](https://github.com/custom-cards/button-card) | Primary building block for all custom cards |
 | [decluttering-card](https://github.com/custom-cards/decluttering-card) | Template instantiation with variables |
-| [card-mod](https://github.com/thomasloven/lovelace-card-mod) | CSS overrides on standard cards |
+| [card-mod](https://github.com/thomasloven/lovelace-card-mod) | CSS overrides on standard cards. Loaded through `frontend: extra_module_url` in `configuration.yaml`, not as a dashboard resource; bump its `?v=` on each update |
 | [lovelace-layout-card](https://github.com/thomasloven/lovelace-layout-card) | Custom page layouts |
 | [mushroom](https://github.com/piitaya/lovelace-mushroom) | Chip layout utilities |
 | [apexcharts-card](https://github.com/RomRider/apexcharts-card) | Charts and graphs |

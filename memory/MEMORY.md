@@ -72,3 +72,4 @@ One line per entry. Detail lives in the linked file, never inline here.
 - 2026-12-03 · [cristina-work-once](entries/2026-12-03_cristina-work-once-learnings.md) — zone triggers re-fire on GPS drift; work arrival/departure announce once a day; moved into the commute package with work zone/sensors in secrets
 - 2026-12-06 · [vacuum-snooze-chips](entries/2026-12-06_vacuum-snooze-chips-learnings.md) — 15 min snooze chip on Home banner + vacuum page while cleaning; daytime snooze = dock (re-run only in 22:00–05:00)
 - 2026-12-10 · [ha-12-2-prep](entries/2026-12-10_ha-12-2-prep-learnings.md) — orjson CVEs moved the upgrade target 11.3 → 12.2; cloud TTS gender → voice=LibbyNeural (same voice); lovelace mode removed; runbook retargeted
+- 2026-12-11 · [ha-12-2-dashboard-fallout](entries/2026-12-11_ha-12-2-dashboard-fallout-learnings.md) — iOS safe-area toolbar/tab bars; garage group device_class + native drawing tinted lock-style; card-mod via extra_module_url
