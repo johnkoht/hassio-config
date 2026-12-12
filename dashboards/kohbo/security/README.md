@@ -167,7 +167,7 @@ Detailed view of all house locks with individual controls.
 Control and monitor all garage doors with automation settings.
 
 **Features:**
-- **Garage Doors Overview** - More-info card for `cover.garage_doors` group
+- **Garage Doors Overview** - More-info card for the `cover.garage_doors` group. HA draws a garage door because the group is customized with `device_class: garage`. The shared more-info card_mod tints it like the lock: green when closed, red otherwise.
 - **Individual Garage Doors** - Three separate garage door controls:
   - Garage Door 1 (`cover.garage_door_1`)
   - Garage Door 2 (`cover.garage_door_2`)
