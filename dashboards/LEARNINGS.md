@@ -77,3 +77,4 @@ automations do. Sensors page Power section, 2026-10-29.
 ## iOS status bar (HA 2026.12, 2026-12-11)
 
 - **The page now runs under the iOS status bar.** kiosk-mode puts `--safe-area-inset-top` on `#view`, so content shifts down by the inset. A fixed top element needs `top: var(--safe-area-inset-top, 0px)`. At `top: 0` it sits behind the clock, iOS blurs it, and a blank band opens up (`card_mod/kohbo_nested_page_toolbar.yaml`). The tab bars in the `*_header.yaml` includes need `top: calc(60px + var(--safe-area-inset-top, 0px))`.
+- **card-mod loads through `frontend: extra_module_url`, not as a dashboard resource.** As a resource on 2026.12 it likely lost a load race and skipped cards: the toolbar came unpinned and the chips lost their styling. Takes a restart; remove the Resources entry afterwards so it loads once, and bump the `?v=` on each card-mod update.
