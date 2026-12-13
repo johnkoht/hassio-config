@@ -327,7 +327,8 @@ def test_bedtime_off_triggers_and_time_window():
 def test_alarm_disarm_in_morning_is_bounded_and_rechecked_after_the_wait():
     auto = automation("packages/security/alarm/alarm_disarm_in_morning.yaml")
     window = next(c for c in auto["conditions"] if c.get("condition") == "time")
-    assert (window["after"], window["before"]) == ("05:00:00", "12:00:00")
+    # Night too: ending bedtime by hand at night disarms after the wait.
+    assert (window["after"], window["before"]) == ("20:00:00", "12:00:00")
 
     actions = auto["actions"]
     wait = next(i for i, a in enumerate(actions) if "wait_template" in a)
