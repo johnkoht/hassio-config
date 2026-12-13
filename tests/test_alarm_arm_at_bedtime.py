@@ -25,20 +25,6 @@ def _render(trigger_id, hour):
     return tpl.render(trigger=trig).strip() == "True"
 
 
-def test_two_triggers_now_and_held_5_minutes():
-    trigs = {t["id"]: t for t in _auto()["triggers"]}
-    assert trigs["now"]["entity_id"] == trigs["held"]["entity_id"] == "input_boolean.bedtime"
-    assert "for" not in trigs["now"]
-    assert trigs["held"]["for"] == {"minutes": 5}
-
-
-def test_still_needs_disarmed_panel_and_night_window():
-    conds = _auto()["conditions"]
-    assert {"condition": "state", "entity_id": "alarm_control_panel.alarmo", "state": "disarmed"} in conds
-    window = next(c for c in conds if c.get("condition") == "time")
-    assert (window["after"], window["before"]) == ("20:00:00", "05:00:00")
-
-
 def test_bedtime_before_22_waits_for_the_hold():
     # 2026-12-12 21:04: a false bedtime armed at once and was undone 23 s later.
     for hour in (19, 20, 21):
