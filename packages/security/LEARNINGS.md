@@ -92,3 +92,5 @@ Rotating the Protect RTSP credentials changes every channel's stream address. HA
 ## Timer duration changes need a timer reload (2026-11-02)
 
 `deploy.sh --reload` reloads automations, scripts and rest_command, not timers. After changing a timer's `duration`, reload timers (Developer Tools → YAML, or `timer.reload`). A snooze already running keeps its old duration until it finishes, and `restore: true` carries that across a restart.
+
+**Bedtime false start, 2026-12-12.** Cristina on John's side flipped `binary_sensor.john_in_bed` on for 3 s; the "Just Laid Down" trigger skipped the 5 s hold and marked John in bed, bedtime started and the alarm armed at once. John ended bedtime by hand, but the disarm was morning-only, so the garage door tripped the alarm. Now: John in bed needs the Bayesian held 15 s on every path; `alarm_arm_at_bedtime` waits 5 min for bedtimes that start before 22:00; and `alarm_disarm_in_morning` runs 20:00-12:00, still behind the first-floor wait, so ending bedtime at night disarms once someone is downstairs. This reverses the "05:00 start" note above on John's call.

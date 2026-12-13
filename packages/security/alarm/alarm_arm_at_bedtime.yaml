@@ -1,12 +1,25 @@
+# Alarm - Arm at Bedtime
+#
+# Arm home when bedtime starts (20:00-05:00). Before 22:00 wait until
+# bedtime has held 5 minutes, so a false bedtime can be undone first.
+#
 automation:
   - id: "alarm_arm_at_bedtime"
     alias: "Alarm - Arm at Bedtime"
     mode: "single"
     triggers:
-      # Bedtime mode enabled for 5 minutes
+      # Bedtime came on (arms at once from 22:00)
       - trigger: state
         entity_id: input_boolean.bedtime
         to: "on"
+        id: "now"
+      # Bedtime held 5 minutes (before 22:00, so a false bedtime can be undone)
+      - trigger: state
+        entity_id: input_boolean.bedtime
+        to: "on"
+        for:
+          minutes: 5
+        id: "held"
     conditions:
       # Alarm is current disarmed
       - condition: state
@@ -16,6 +29,12 @@ automation:
       - condition: time
         after: "20:00:00"
         before: "05:00:00"
+      - alias: "Arm at once from 22:00; earlier bedtimes wait 5 minutes"
+        condition: template
+        value_template: >-
+          {% set h = (trigger.to_state.last_changed | as_local).hour %}
+          {% set late = h >= 22 or h < 5 %}
+          {{ late if trigger.id == 'now' else not late }}
     actions:
       # Call the script to arm the home
       - action: script.alarm_arm_home

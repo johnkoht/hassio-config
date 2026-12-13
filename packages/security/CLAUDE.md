@@ -80,11 +80,11 @@ The alarm uses the `alarmo` custom integration. Always use `!secret` for the cod
 | Scenario | Arm/Disarm | Automation |
 |---|---|---|
 | House becomes unoccupied | Arm away | `alarm_arm_when_house_empty.yaml` |
-| Bedtime mode activates | Arm home | `alarm_arm_at_bedtime.yaml` |
+| Bedtime mode activates (before 22:00: after 5 min) | Arm home | `alarm_arm_at_bedtime.yaml` |
 | John leaves (others still home) | Arm home | `alarm_arm_if_john_away.yaml` |
 | Vacation mode | Arm away | `alarm_arm_away_when_vacation_mode.yaml` |
 | Someone arrives (was empty) | Disarm | `alarm_disarm_when_house_becomes_occupied.yaml` |
-| Morning / everyone wakes up | Disarm | `alarm_disarm_in_morning.yaml` |
+| Bedtime ends (20:00-12:00) + first floor in use | Disarm | `alarm_disarm_in_morning.yaml` |
 
 ### Alarm triggered response
 

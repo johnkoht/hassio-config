@@ -9,12 +9,13 @@ automation:
     alias: "John in Bed"
     initial_state: on
     triggers:
-      # Bayesian sensor is on for 5 seconds (a flaky charger flaps it at night)
+      # Bayesian sensor is on for 15 seconds (someone else on John's side
+      # or a flaky charger can flip it for a few seconds)
       - trigger: state
         entity_id: binary_sensor.john_in_bed
         to: "on"
         for:
-          seconds: 5
+          seconds: 15
       # # It's bedtime hours
       # - platform: state
       #   entity_id: binary_sensor.bedtime
@@ -36,6 +37,11 @@ automation:
       - condition: state
         entity_id: binary_sensor.john_in_bed
         state: "on"
+      # ...and has been for 15 seconds, whichever trigger fired
+      - alias: "Bayesian held on for 15 seconds"
+        condition: template
+        value_template: >-
+          {{ now() - states.binary_sensor.john_in_bed.last_changed >= timedelta(seconds=15) }}
       # Sleep statate is sleep or just laid down
       - condition: or
         conditions:
