@@ -39,9 +39,12 @@ automation:
       - condition: state
         entity_id: input_boolean.main_bathroom_occupied
         state: "off"
-      # BLE or Occupancy detected somebody
+      # BLE, motion or radar detected somebody
       - condition: or
         conditions:
+          - condition: state
+            entity_id: binary_sensor.main_bathroom_presence_sensor_radar_target
+            state: "on"
           - condition: template
             value_template: "{{ expand('group.room_presence_devices')|selectattr('state', 'eq', 'main_bathroom')|map(attribute='name')|list | length > 0 }}"
           # Main bedroom sensor detects occupancy
