@@ -37,6 +37,10 @@ automation:
       - condition: state
         entity_id: binary_sensor.main_bathroom_motion_sensor_occupancy
         state: "off"
+      # Radar no longer sees anybody
+      - condition: state
+        entity_id: binary_sensor.main_bathroom_presence_sensor_radar_target
+        state: "off"
       # Nobody detected via BLE
       - condition: template
         value_template: "{{ expand('group.room_presence_devices')|selectattr('state', 'eq', 'main_bathroom')|map(attribute='name')|list | length == 0 }}"

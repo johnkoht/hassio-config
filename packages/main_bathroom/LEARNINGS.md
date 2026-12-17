@@ -19,3 +19,7 @@ Gated by the latch (on-type): `main_bathroom_lights_motion_on` and the night lig
 ## Wake (JK-1226)
 
 `Wake` mirrors the main bedroom's. `main_bathroom_mode_wake` sets it when the bedroom goes to `Wake` and the bathroom is in `Bedtime`: night light automation off, regular motion on, sleep mode off. `main_bathroom_lights_motion_on` runs in Auto or Wake. `main_bathroom_mode_auto` clears it after 10 minutes (as the bedroom does). Its old bedroom-`Wake` trigger is gone: it raced the setter and sent the bathroom straight to Auto. The dashboard mode chip has no `Wake` state, same as the bedroom.
+
+## Radar holds occupancy (12-16)
+
+`binary_sensor.main_bathroom_presence_sensor_radar_target` both sets and holds `main_bathroom_occupied`: radar on alone marks it occupied, and `main_bathroom_not_occupied` needs radar off. A stuck radar keeps the room occupied until `main_bathroom_mode_off` (house empty, Away, restart).
