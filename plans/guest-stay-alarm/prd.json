@@ -1,0 +1,115 @@
+{
+  "name": "guest-stay-alarm",
+  "branchName": "feature/guest-stay-alarm",
+  "goal": "Guests-only bedtime and arming at 23:59, morning disarm, permanent Vivint panel <-> Alarmo sync with PIN, time-sensitive pushes, temporary 22:00 Christmas lights off.",
+  "userStories": [
+    {
+      "id": "task-1",
+      "title": "Optional push fields on script.alarm_arm_home",
+      "description": "See prd.md Optional push fields on script.alarm_arm_home",
+      "acceptanceCriteria": [
+        "No-data call sends today's passive push",
+        "priority/message data sends exactly one push with those values",
+        "Existing callers unchanged"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-2",
+      "title": "script.house_good_night and bedtime at 23:59",
+      "description": "See prd.md script.house_good_night and bedtime at 23:59",
+      "acceptanceCriteria": [
+        "First step is the 19:00-05:00 window; outside it only one passive push",
+        "Arms only from disarmed with one time-sensitive push, then bedtime on",
+        "Automation fires 23:59 only when only guests home and bedtime off",
+        "bedtime_mode_vacation.yaml untouched"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-3",
+      "title": "No 21:30 arming with only guests home",
+      "description": "See prd.md No 21:30 arming with only guests home",
+      "acceptanceCriteria": [
+        "cristina_home on condition added; other automations in file unchanged"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-4",
+      "title": "Panel to Alarmo sync",
+      "description": "See prd.md Panel to Alarmo sync",
+      "acceptanceCriteria": [
+        "Trigger to/not_from lists exact",
+        "Echo guard renders skip for same state <60s, act otherwise and for empty helper",
+        "Each branch one time-sensitive push"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-5",
+      "title": "Alarmo to panel sync",
+      "description": "See prd.md Alarmo to panel sync",
+      "acceptanceCriteria": [
+        "Helper written before panel action",
+        "Only disarm-timeout path pushes",
+        "pending/arming/triggered never mirrored",
+        "alarm_panel_code placeholder in secrets.fake.yaml"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-6",
+      "title": "Guest alerts to John",
+      "description": "See prd.md Guest alerts to John",
+      "acceptanceCriteria": [
+        "Shared only-guests-home template verbatim",
+        "One time-sensitive push each; morning names mode"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-7",
+      "title": "Christmas lights off at 22:00 (temporary)",
+      "description": "See prd.md Christmas lights off at 22:00 (temporary)",
+      "acceptanceCriteria": [
+        "Exactly three targets, no Hue plugs",
+        "Date condition false on 2027-01-08"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    },
+    {
+      "id": "task-8",
+      "title": "Tests and docs",
+      "description": "See prd.md Tests and docs",
+      "acceptanceCriteria": [
+        "Tests cover YAML ACs and render templates; only-guests-home identical in all copies",
+        "tests/run.sh passes",
+        "Docs updated"
+      ],
+      "status": "complete",
+      "passes": true,
+      "attemptCount": 1
+    }
+  ],
+  "metadata": {
+    "createdAt": "2026-12-27T16:49:55",
+    "totalTasks": 8,
+    "completedTasks": 8,
+    "failedTasks": 0
+  }
+}
