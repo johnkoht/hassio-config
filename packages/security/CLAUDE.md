@@ -23,6 +23,10 @@ packages/security/
 │   ├── alarm_disarm_when_somebody_arrives_and_house_occupied.yaml
 │   ├── alarm_disarm_in_morning.yaml
 │   ├── alarm_arm_home_script.yaml
+│   ├── alarm_panel_sync_to_alarmo.yaml     # Vivint panel -> Alarmo
+│   ├── alarm_panel_sync_from_alarmo.yaml   # Alarmo -> Vivint panel (+ echo helper)
+│   ├── alarm_guests_not_armed_at_night.yaml
+│   ├── alarm_guests_still_armed_in_morning.yaml
 │   ├── alarm_triggered.yaml          # alarm triggered response
 │   ├── alarm_test_mode*.yaml         # test-mode helper, 30 min auto-off, notifications
 │   └── panic_button.yaml
@@ -85,6 +89,19 @@ The alarm uses the `alarmo` custom integration. Always use `!secret` for the cod
 | Vacation mode | Arm away | `alarm_arm_away_when_vacation_mode.yaml` |
 | Someone arrives (was empty) | Disarm | `alarm_disarm_when_house_becomes_occupied.yaml` |
 | Bedtime ends (20:00-12:00) + first floor in use | Disarm | `alarm_disarm_in_morning.yaml` |
+| Only guests home, 23:59 | Arm home (via `script.house_good_night`, time-sensitive push) | `bedtime_mode_guests_on.yaml` (house) |
+| Wall panel armed Stay / Away / disarmed | Same on Alarmo (any non-disarmed state disarms) | `alarm_panel_sync_to_alarmo.yaml` |
+| Alarmo armed Stay / Away / disarmed | Same on the panel | `alarm_panel_sync_from_alarmo.yaml` |
+
+`alarm_arm_if_john_away` also needs `input_boolean.cristina_home` on, so guests alone are never armed at 21:30.
+
+### Panel sync (permanent until the panel is replaced)
+
+The Vivint wall panel (`alarm_control_panel.kohbo`) and Alarmo mirror each other so anyone can arm or disarm at the panel with its PIN. Only `armed_home`, `armed_away` and `disarmed` are mirrored; `pending`, `arming` and `triggered` never are.
+- **Echo guard:** `input_text.alarm_panel_sync_last` holds our last two commands, `<state>|<epoch>;<state>|<epoch>`. The panel-to-Alarmo automation skips a panel change that matches either within 60 s. A real keypad press clears the helper. An empty or malformed helper means act.
+- **Panel didn't follow:** Vivint ignores a wrong disarm code without an error. 90 s after a command the automation compares the two and pushes if they differ.
+- **Pushes:** the new arm/disarm paths push `time-sensitive` (tag `home-security`, url `/dashboard-kohbo/security-alarm-panel`). `script.alarm_arm_home` takes optional `priority` and `message`; the defaults are unchanged.
+- **Removal:** delete the two `alarm_panel_sync_*` files and the `alarm_panel_code` secret.
 
 ### Alarm triggered response
 

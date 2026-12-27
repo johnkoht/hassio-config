@@ -3,12 +3,22 @@
 # This script arms the home security system. Since we're
 # arming the house in different automations, this script
 # is used to DRY thing up.
+# Optional fields set the push priority and message (defaults: passive,
+# "Home is armed stay!").
 #
 script:
   alarm_arm_home:
     alias: Alarm - Arm Home
     mode: "queued"
     icon: mdi:security-home
+    fields:
+      priority:
+        description: Push priority (default passive)
+        required: false
+        example: time-sensitive
+      message:
+        description: Push message (default "Home is armed stay!")
+        required: false
     sequence:
       # Arm Home
       # - action: alarm_control_panel.alarm_arm_home
@@ -24,10 +34,10 @@ script:
       # Notify John
       - action: script.general_notification
         data:
-          message: Home is armed stay!
+          message: "{{ message | default('Home is armed stay!') }}"
           title: Security System
           devices: "jk"
-          priority: "passive"
+          priority: "{{ priority | default('passive') }}"
           tag: "home-security"
           url: /dashboard-kohbo/security
 

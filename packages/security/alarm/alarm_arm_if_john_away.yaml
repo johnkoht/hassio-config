@@ -17,6 +17,10 @@ automation:
       - condition: state
         entity_id: input_boolean.john_home
         state: "off"
+      # Cristina is home, so guests alone never get armed at 21:30
+      - condition: state
+        entity_id: input_boolean.cristina_home
+        state: "on"
     actions:
       # Call the script to arm the home
       - action: script.alarm_arm_home

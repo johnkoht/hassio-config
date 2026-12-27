@@ -1,0 +1,31 @@
+# Alarm - Guests Not Armed at Night
+#
+# 00:15 push to John when only guests are home and the alarm isn't armed.
+#
+automation:
+  - id: "alarm_guests_not_armed_at_night"
+    alias: "Alarm - Guests Not Armed at Night"
+    mode: "single"
+    triggers:
+      - trigger: time
+        at: "00:15:00"
+    conditions:
+      # Only guests home
+      - condition: template
+        value_template: >-
+          {% set away = ['home', 'unknown', 'unavailable'] %}
+          {{ is_state('input_boolean.house_occupied', 'on')
+             and states('person.john_koht') not in away
+             and states('person.cristina_falbo') not in away }}
+      - condition: template
+        value_template: >-
+          {{ not states('alarm_control_panel.alarmo').startswith('armed') }}
+    actions:
+      - action: script.general_notification
+        data:
+          message: "Guests are home and the alarm isn't armed."
+          title: "Security System"
+          devices: "jk"
+          priority: "time-sensitive"
+          tag: "home-security"
+          url: /dashboard-kohbo/security-alarm-panel

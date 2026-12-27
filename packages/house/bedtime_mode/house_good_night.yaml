@@ -1,0 +1,50 @@
+# House Good Night
+#
+# Arms stay (if disarmed) and turns on bedtime. Only runs 19:00-05:00;
+# outside that it sends one passive push and stops.
+#
+script:
+  house_good_night:
+    alias: "House Good Night"
+    mode: "single"
+    icon: mdi:weather-night
+    fields:
+      reason:
+        description: Why good night was called (named in the arm push)
+        required: false
+        example: "23:59 guest bedtime"
+    sequence:
+      - alias: "Outside the 19:00-05:00 window: refuse"
+        if:
+          - condition: not
+            conditions:
+              - condition: time
+                after: "19:00:00"
+                before: "05:00:00"
+        then:
+          - action: script.general_notification
+            data:
+              message: "Good night was ignored (outside 7pm-5am)"
+              title: "Security System"
+              devices: "jk"
+              priority: "passive"
+              tag: "home-security"
+              url: /dashboard-kohbo/security-alarm-panel
+          - stop: "Outside the good night window"
+
+      - alias: "Arm stay only from disarmed"
+        if:
+          - condition: state
+            entity_id: alarm_control_panel.alarmo
+            state: "disarmed"
+        then:
+          # A failed arm must not stop bedtime
+          - action: script.alarm_arm_home
+            continue_on_error: true
+            data:
+              priority: "time-sensitive"
+              message: "Alarm armed Stay for good night ({{ reason | default('manual') }})."
+
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.bedtime
