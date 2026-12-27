@@ -1,7 +1,7 @@
 ---
 title: Guest Stay Alarm and Bedtime
 slug: guest-stay-alarm
-status: in-progress
+status: shipped
 created: 2026-12-27
 has_pre_mortem: true
 has_review: true
