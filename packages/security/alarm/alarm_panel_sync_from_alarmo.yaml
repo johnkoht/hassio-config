@@ -1,13 +1,13 @@
 # Alarm - Panel Sync from Alarmo
 #
-# Mirrors Alarmo onto the Vivint wall panel. Records its last two commands so
+# Mirrors Alarmo onto the Vivint wall panel. Records its recent commands so
 # alarm_panel_sync_to_alarmo can skip their echoes, then checks the panel followed.
 #
 input_text:
   alarm_panel_sync_last:
     name: Alarm Panel Sync Last
     icon: mdi:sync
-    max: 100
+    max: 120
 
 automation:
   - id: "alarm_panel_sync_from_alarmo"
@@ -23,7 +23,20 @@ automation:
         not_from:
           - "unknown"
           - "unavailable"
+      # The panel is back after an outage: Alarmo wins
+      - trigger: state
+        entity_id: alarm_control_panel.kohbo
+        from:
+          - "unknown"
+          - "unavailable"
+        for:
+          seconds: 30
+    variables:
+      target_state: "{{ states('alarm_control_panel.alarmo') }}"
     conditions:
+      - alias: "Alarmo is in a state we mirror"
+        condition: template
+        value_template: "{{ target_state in ['armed_home', 'armed_away', 'disarmed'] }}"
       - alias: "Panel is available"
         condition: template
         value_template: >-
@@ -33,32 +46,39 @@ automation:
         condition: template
         value_template: >-
           {% set last = (states('input_text.alarm_panel_sync_last') | string).split(';')[0].split('|') %}
-          {% set in_flight = last | length == 2 and last[0] != trigger.to_state.state
+          {% set in_flight = last | length == 2 and last[0] != target_state
                              and now().timestamp() - (last[1] | float(0)) < 60 %}
-          {{ states('alarm_control_panel.kohbo') != trigger.to_state.state or in_flight }}
+          {{ states('alarm_control_panel.kohbo') != target_state or in_flight }}
     actions:
-      # Before the panel action, so its echo is recognized: "<newest>;<previous>"
+      # Before the panel action, so its echo is recognized. Newest first,
+      # "<state>|<epoch>;...", dropping entries over 60 s old.
       - action: input_text.set_value
         target:
           entity_id: input_text.alarm_panel_sync_last
         data:
           value: >-
-            {% set last = (states('input_text.alarm_panel_sync_last') | string).split(';')[0] %}
-            {{ trigger.to_state.state }}|{{ now().timestamp() | int }}{{ ';' ~ last if '|' in last else '' }}
+            {% set ns = namespace(keep=[target_state ~ '|' ~ (now().timestamp() | int)]) %}
+            {% for entry in (states('input_text.alarm_panel_sync_last') | string).split(';') %}
+              {% set part = entry.split('|') %}
+              {% if part | length == 2 and now().timestamp() - (part[1] | float(0)) < 60 %}
+                {% set ns.keep = ns.keep + [entry] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.keep[:5] | join(';') }}
       - choose:
-          - conditions: "{{ trigger.to_state.state == 'armed_home' }}"
+          - conditions: "{{ target_state == 'armed_home' }}"
             sequence:
               - action: alarm_control_panel.alarm_arm_home
                 continue_on_error: true
                 target:
                   entity_id: alarm_control_panel.kohbo
-          - conditions: "{{ trigger.to_state.state == 'armed_away' }}"
+          - conditions: "{{ target_state == 'armed_away' }}"
             sequence:
               - action: alarm_control_panel.alarm_arm_away
                 continue_on_error: true
                 target:
                   entity_id: alarm_control_panel.kohbo
-          - conditions: "{{ trigger.to_state.state == 'disarmed' }}"
+          - conditions: "{{ target_state == 'disarmed' }}"
             sequence:
               - action: alarm_control_panel.alarm_disarm
                 continue_on_error: true

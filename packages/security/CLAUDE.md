@@ -98,7 +98,8 @@ The alarm uses the `alarmo` custom integration. Always use `!secret` for the cod
 ### Panel sync (permanent until the panel is replaced)
 
 The Vivint wall panel (`alarm_control_panel.kohbo`) and Alarmo mirror each other so anyone can arm or disarm at the panel with its PIN. Only `armed_home`, `armed_away` and `disarmed` are mirrored; `pending`, `arming` and `triggered` never are.
-- **Echo guard:** `input_text.alarm_panel_sync_last` holds our last two commands, `<state>|<epoch>;<state>|<epoch>`. The panel-to-Alarmo automation skips a panel change that matches either within 60 s. A real keypad press clears the helper. An empty or malformed helper means act.
+- **Echo guard:** `input_text.alarm_panel_sync_last` holds our commands from the last 60 s, newest first (`<state>|<epoch>;...`). A panel change that matches one is our own echo: it is skipped and that entry is used up. A real keypad press clears the helper. An empty or malformed helper means act.
+- **Outage:** when the panel has been back for 30 s, Alarmo's state is sent to it again. Alarmo always wins.
 - **Panel didn't follow:** Vivint ignores a wrong disarm code without an error. 90 s after a command the automation compares the two and pushes if they differ.
 - **Pushes:** the new arm/disarm paths push `time-sensitive` (tag `home-security`, url `/dashboard-kohbo/security-alarm-panel`). `script.alarm_arm_home` takes optional `priority` and `message`; the defaults are unchanged.
 - **Removal:** delete the two `alarm_panel_sync_*` files and the `alarm_panel_code` secret.

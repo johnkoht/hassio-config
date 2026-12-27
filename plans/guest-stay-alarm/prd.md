@@ -97,7 +97,8 @@ Trigger 22:00:00. Condition: today is on or before 2027-01-07. Actions: turn off
 
 Orchestrator review found the one-command echo guard failed open (a late `disarmed` echo after a quick re-arm would disarm the house) and dropped a quick keypad re-press. This supersedes Tasks 4 and 5 where they differ:
 
-- The helper keeps the last two commands, and a real keypad press clears it.
+- The helper keeps the commands from the last 60 s. Each is used up by its echo, and a real keypad press clears them all.
+- When the panel returns from an outage, Alarmo's state is sent to it again.
 - `alarm_panel_sync_from_alarmo` is `mode: restart`, also acts when a different command is in flight, and 90 s after any command pushes once if the panel doesn't match Alarmo.
 - `alarm_panel_sync_to_alarmo` runs its checks inside `actions`.
 - Light bar and arm errors no longer block a push or bedtime.

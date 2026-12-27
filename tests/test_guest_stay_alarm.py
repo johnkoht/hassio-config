@@ -194,13 +194,12 @@ ALARMO, PANEL = "alarm_control_panel.alarmo", "alarm_control_panel.kohbo"
 HELPER = "input_text.alarm_panel_sync_last"
 
 
-def ha(template, states, ts, to_state):
+def ha(template, states, ts, **variables):
     env = Environment()
     env.globals["states"] = lambda e: states[e]
     env.globals["now"] = lambda: _Now(ts)
     env.filters["float"] = lambda v, d=0: _float(v, d)
-    trig = {"to_state": {"state": to_state}}
-    return env.from_string(template).render(trigger=trig).strip()
+    return env.from_string(template).render(**variables).strip()
 
 
 def _float(v, d):
@@ -217,19 +216,32 @@ class Sim:
         self.s = {ALARMO: state, PANEL: state, HELPER: ""}
         self.sent = []
 
+    def sync_from(self, ts):
+        a = auto(SYNC_FROM)
+        v = {"target_state": ha(a["variables"]["target_state"], self.s, ts)}
+        if all(ha(c["value_template"], self.s, ts, **v) == "True" for c in a["conditions"]):
+            self.s[HELPER] = ha(a["actions"][0]["data"]["value"], self.s, ts, **v)
+            self.sent.append(v["target_state"])
+
     def alarmo(self, state, ts):
         self.s[ALARMO] = state
-        a = auto(SYNC_FROM)
-        if all(ha(c["value_template"], self.s, ts, state) == "True" for c in a["conditions"]):
-            self.s[HELPER] = ha(a["actions"][0]["data"]["value"], self.s, ts, state)
-            self.sent.append(state)
+        self.sync_from(ts)
 
     def panel(self, state, ts):
         """The panel reports a state, from a keypad press or as an echo."""
         self.s[PANEL] = state
+        v = {"trigger": {"to_state": {"state": state}}}
         for step in auto(SYNC_TO)["actions"]:
-            if step.get("condition") == "template":
-                if ha(step["value_template"], self.s, ts, state) != "True":
+            if "variables" in step:
+                for k, t in step["variables"].items():
+                    v[k] = ha(t, self.s, ts, **v)
+            elif "if" in step:
+                if ha(step["if"][0]["value_template"], self.s, ts, **v) == "True":
+                    self.s[HELPER] = ha(step["then"][0]["data"]["value"], self.s, ts, **v)
+                    assert "stop" in step["then"][1]
+                    return
+            elif step.get("condition") == "template":
+                if ha(step["value_template"], self.s, ts, **v) != "True":
                     return
             elif step.get("action") == "input_text.set_value":
                 self.s[HELPER] = step["data"]["value"]
@@ -248,8 +260,51 @@ class Sim:
     ("armed_home|abc", "armed_home", 1030, True),
 ])
 def test_echo_guard(stored, to_state, ts, acts):
-    guard = auto(SYNC_TO)["actions"][1]["value_template"]
-    assert (ha(guard, {HELPER: stored}, ts, to_state) == "True") is acts
+    sim = Sim("armed_home" if to_state == "disarmed" else "disarmed")
+    sim.s[HELPER] = stored
+    sim.panel(to_state, ts)
+    assert (sim.s[ALARMO] == to_state) is acts
+
+
+def test_pin_counts_right_after_a_disarm_and_rearm():
+    """Review finding: the used-up disarm echo must not swallow a real PIN."""
+    sim = Sim("armed_home")
+    sim.alarmo("disarmed", 1000)
+    sim.panel("disarmed", 1003)
+    sim.alarmo("armed_home", 1010)
+    sim.panel("armed_home", 1013)
+    assert sim.s[HELPER] == ""
+    sim.panel("disarmed", 1020)
+    assert sim.s[ALARMO] == "disarmed"
+
+
+def test_three_quick_commands_and_their_late_echoes():
+    sim = Sim()
+    for i, state in enumerate(("armed_home", "armed_away", "disarmed")):
+        sim.alarmo(state, 1000 + i)
+    for i, state in enumerate(("armed_home", "armed_away", "disarmed")):
+        sim.panel(state, 1010 + i)
+        assert sim.s[ALARMO] == "disarmed"
+    assert sim.s[HELPER] == ""
+
+
+@pytest.mark.parametrize("alarmo", ["armed_home", "disarmed"])
+def test_alarmo_wins_when_the_panel_returns_from_an_outage(alarmo):
+    sim = Sim()
+    sim.s[PANEL] = "unavailable"
+    sim.alarmo(alarmo, 1000)
+    assert sim.sent == []
+    sim.s[PANEL] = "disarmed" if alarmo == "armed_home" else "armed_home"
+    sim.sync_from(1100)
+    assert sim.sent == [alarmo]
+
+
+@pytest.mark.parametrize("alarmo", ["pending", "arming", "triggered", "unavailable"])
+def test_transitional_alarmo_states_are_never_sent(alarmo):
+    sim = Sim()
+    sim.s[ALARMO] = alarmo
+    sim.sync_from(1000)
+    assert sim.sent == []
 
 
 def test_panel_press_mirrors_without_echoing_back():
@@ -336,14 +391,17 @@ def test_sync_to_alarmo_one_time_sensitive_push_per_branch_and_codes_from_secret
 def test_sync_from_alarmo_helper():
     helper = load(SYNC_FROM)["input_text"]["alarm_panel_sync_last"]
     assert "initial" not in helper
-    assert helper["max"] >= len("armed_home|1798408514;armed_home|1798408514")
+    assert helper["max"] >= len(";".join(["armed_home|1798408514"] * 5))
 
 
 def test_sync_from_alarmo_shape():
     a = auto(SYNC_FROM)
-    (t,) = a["triggers"]
+    t, back = a["triggers"]
+    assert t["entity_id"] == ALARMO
     assert t["to"] == ["armed_home", "armed_away", "disarmed"]
     assert t["not_from"] == ["unknown", "unavailable"]
+    assert back["entity_id"] == PANEL and back["from"] == ["unknown", "unavailable"]
+    assert back["for"] == {"seconds": 30}
     assert a["mode"] == "restart"
     assert a["actions"][0]["action"] == "input_text.set_value"
     calls = [b["sequence"][0] for b in a["actions"][1]["choose"]]
@@ -362,7 +420,7 @@ def test_sync_from_alarmo_shape():
 ])
 def test_push_when_the_panel_did_not_follow(alarmo, panel, pushed):
     check = auto(SYNC_FROM)["actions"][-2]["value_template"]
-    assert (ha(check, {ALARMO: alarmo, PANEL: panel}, 0, "") == "True") is pushed
+    assert (ha(check, {ALARMO: alarmo, PANEL: panel}, 0) == "True") is pushed
 
 
 def test_panel_code_placeholder_in_fake_secrets():

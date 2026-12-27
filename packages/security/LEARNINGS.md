@@ -98,6 +98,6 @@ Rotating the Protect RTSP credentials changes every channel's stream address. HA
 ## Vivint panel sync: wrong code is silent, cloud echoes (2026-12-27)
 
 - A Vivint disarm with the wrong code does nothing and raises nothing. The only sign is the panel staying armed, so the sync checks 90 s later and pushes.
-- The panel reports our own commands back late. Remembering only the last command is not enough: after a quick disarm and re-arm, the late `disarmed` echo doesn't match the newest command and would disarm the house. The helper keeps two.
+- The panel reports our own commands back late. Remembering only the last command is not enough: after a quick disarm and re-arm, the late `disarmed` echo doesn't match the newest command and would disarm the house. The helper keeps every command from the last 60 s, and each one is used up by its echo; otherwise a PIN entered soon after is mistaken for the old echo.
 - While a command is in flight the panel still shows the old state, so "panel differs" alone drops a quick re-arm.
 - In a `queued` automation, top-level conditions run at trigger time. The checks live in `actions` so a second keypad press sees the result of the first.

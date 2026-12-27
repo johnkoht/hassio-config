@@ -20,23 +20,36 @@ automation:
     # Conditions live in actions on purpose: a queued run must check the state
     # after the previous run, not when it was triggered.
     actions:
+      - variables:
+          commands: "{{ states('input_text.alarm_panel_sync_last') | string }}"
+          # The command this change echoes, or empty
+          echo: >-
+            {% set ns = namespace(hit='') %}
+            {% for entry in commands.split(';') %}
+              {% set part = entry.split('|') %}
+              {% if part | length == 2 and part[0] == trigger.to_state.state
+                    and now().timestamp() - (part[1] | float(0)) < 60 %}
+                {% set ns.hit = entry %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.hit }}
+      # Each command echoes once: use it up, so a PIN entered next still counts
+      - alias: "The echo of our own command"
+        if:
+          - condition: template
+            value_template: "{{ echo | trim != '' }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.alarm_panel_sync_last
+            data:
+              value: "{{ commands.split(';') | reject('eq', echo | trim) | join(';') }}"
+          - stop: "Echo of our own command"
       - alias: "Alarmo is available and differs from the panel"
         condition: template
         value_template: >-
           {{ states('alarm_control_panel.alarmo')
              not in ['unknown', 'unavailable', trigger.to_state.state] }}
-      - alias: "Not the echo of a command we sent under 60 s ago"
-        condition: template
-        value_template: >-
-          {% set ns = namespace(echo=false) %}
-          {% for entry in (states('input_text.alarm_panel_sync_last') | string).split(';') %}
-            {% set part = entry.split('|') %}
-            {% if part | length == 2 and part[0] == trigger.to_state.state
-                  and now().timestamp() - (part[1] | float(0)) < 60 %}
-              {% set ns.echo = true %}
-            {% endif %}
-          {% endfor %}
-          {{ not ns.echo }}
       # A person used the keypad: forget our commands so the next press counts too
       - action: input_text.set_value
         continue_on_error: true
