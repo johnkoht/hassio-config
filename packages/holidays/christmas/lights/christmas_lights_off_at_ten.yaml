@@ -1,0 +1,25 @@
+# Christmas Lights Off at Ten (TEMPORARY)
+#
+# All Christmas lights off at 22:00 through 2027-01-07.
+# Delete this file after the season.
+#
+automation:
+  - id: "christmas_lights_off_at_ten"
+    alias: "Christmas Lights Off at Ten"
+    mode: "single"
+    triggers:
+      - trigger: time
+        at: "22:00:00"
+    conditions:
+      - alias: "On or before 2027-01-07"
+        condition: template
+        value_template: "{{ now().strftime('%Y-%m-%d') <= '2027-01-07' }}"
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.christmas_active
+      - action: switch.turn_off
+        target:
+          entity_id:
+            - switch.christmas_lights
+            - switch.front_yard_holiday_decorations

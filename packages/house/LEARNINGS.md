@@ -165,3 +165,7 @@ it is right after any restart.
 - Crazy Mode refuses while the mode is on (reason `entertainment`), and the
   music start skips while a Crazy run is active.
 - `sonos_living_room` is the dining room's speaker. `sonos_family_room` is an Amp on in-ceiling speakers, separate from the TV, so it always joins the music group; the mode never touches the TV.
+
+## Guests-only bedtime runs at 23:59 (2026-12-27)
+
+With only guests home, nothing starts bedtime: `bedtime_mode_on` needs an adult home and the vacation bedtime needs an empty house. `bedtime_mode_guests_on` fires `script.house_good_night` at 23:59 (not 22:00, John's call) when only guests are home and bedtime is off. The script refuses outside 19:00-05:00 with one passive push, and arms Stay only from `disarmed`.

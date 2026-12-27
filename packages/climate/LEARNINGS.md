@@ -17,7 +17,7 @@ To handle this:
   until resume runs. A flip that comes minutes later is also not caught.
   (2026-10-13)
 
-## Smart climate controller: thermostat write behaviour (2026-11-24)
+## Smart climate controller: thermostat write behavior (2026-11-24)
 
 - **Nest state arrives only via Pub/Sub, in a fresh context.** The SDM
   integration writes no optimistic state, so the context can't tell HA's
@@ -39,14 +39,14 @@ To handle this:
   compare it as a string (`climate_live(z) == 'True'`). Scripts and automations
   that import a custom template also need `reload_custom_templates` first.
 
-## Resume when leaving a labelled zone (JK-1194)
+## Resume when leaving a labeled zone (JK-1194)
 
 `climate_resume_when_leaving_labelled_zone` resumes the Nests when an adult
 leaves a zone carrying the `climate_trigger` label, with the house empty.
 
 - `trigger: zone` takes fixed entity ids and can't follow a label. The
   automation triggers on the persons' state and reads
-  `label_entities('climate_trigger')` in a condition, so a newly labelled zone
+  `label_entities('climate_trigger')` in a condition, so a newly labeled zone
   works with no YAML edit. Only UI-created zones can take a label.
 - A person's state is the zone's friendly name, so the condition compares
   names. `not_to` on the trigger makes it ignore GPS attribute updates, which

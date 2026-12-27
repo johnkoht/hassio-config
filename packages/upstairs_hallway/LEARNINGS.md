@@ -6,7 +6,7 @@
 
 On-type, gated by the latch: `upstairs_hallway_lights_motion_on` (it has no mode condition, so the gate sits after the two flags and nothing after it was reordered). Off-type: `upstairs_hallway_lights_to_off` (room Off bypasses the flag; vacancy needs it). The two sleep-mode automations (Adaptive Lighting) never touched the flag and are unchanged.
 
-Behaviour change: before, a vacancy turned the lights off even with the flag disabled; now the vacancy branch obeys the hand flag, as in the other rooms.
+Behavior change: before, a vacancy turned the lights off even with the flag disabled; now the vacancy branch obeys the hand flag, as in the other rooms.
 
 ## Occupancy-off listeners (checked for JK-1219)
 

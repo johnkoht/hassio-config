@@ -1,0 +1,27 @@
+# Bedtime Mode - Guests On
+#
+# At 23:59, with only guests home, start bedtime and arm stay. Regular
+# bedtime needs an adult home; vacation bedtime needs an empty house.
+#
+automation:
+  - id: "bedtime_mode_guests_on"
+    alias: "Bedtime Mode - Guests On"
+    mode: "single"
+    triggers:
+      - trigger: time
+        at: "23:59:00"
+    conditions:
+      # Only guests home
+      - condition: template
+        value_template: >-
+          {% set away = ['home', 'unknown', 'unavailable'] %}
+          {{ is_state('input_boolean.house_occupied', 'on')
+             and states('person.john_koht') not in away
+             and states('person.cristina_falbo') not in away }}
+      - condition: state
+        entity_id: input_boolean.bedtime
+        state: "off"
+    actions:
+      - action: script.house_good_night
+        data:
+          reason: "23:59 guest bedtime"

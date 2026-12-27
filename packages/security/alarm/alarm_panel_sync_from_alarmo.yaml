@@ -1,0 +1,107 @@
+# Alarm - Panel Sync from Alarmo
+#
+# Mirrors Alarmo onto the Vivint wall panel. Records its recent commands so
+# alarm_panel_sync_to_alarmo can skip their echoes, then checks the panel followed.
+#
+input_text:
+  alarm_panel_sync_last:
+    name: Alarm Panel Sync Last
+    icon: mdi:sync
+    max: 120
+
+automation:
+  - id: "alarm_panel_sync_from_alarmo"
+    alias: "Alarm - Panel Sync from Alarmo"
+    mode: "restart"
+    triggers:
+      - trigger: state
+        entity_id: alarm_control_panel.alarmo
+        to:
+          - "armed_home"
+          - "armed_away"
+          - "disarmed"
+        not_from:
+          - "unknown"
+          - "unavailable"
+      # The panel is back after an outage: Alarmo wins
+      - trigger: state
+        entity_id: alarm_control_panel.kohbo
+        from:
+          - "unknown"
+          - "unavailable"
+        for:
+          seconds: 30
+    variables:
+      target_state: "{{ states('alarm_control_panel.alarmo') }}"
+    conditions:
+      - alias: "Alarmo is in a state we mirror"
+        condition: template
+        value_template: "{{ target_state in ['armed_home', 'armed_away', 'disarmed'] }}"
+      - alias: "Panel is available"
+        condition: template
+        value_template: >-
+          {{ states('alarm_control_panel.kohbo') not in ['unknown', 'unavailable'] }}
+      # The panel lags, so it can still show the old state of a command in flight
+      - alias: "Panel differs, or a different command is still in flight"
+        condition: template
+        value_template: >-
+          {% set last = (states('input_text.alarm_panel_sync_last') | string).split(';')[0].split('|') %}
+          {% set in_flight = last | length == 2 and last[0] != target_state
+                             and now().timestamp() - (last[1] | float(0)) < 60 %}
+          {{ states('alarm_control_panel.kohbo') != target_state or in_flight }}
+    actions:
+      # Before the panel action, so its echo is recognized. Newest first,
+      # "<state>|<epoch>;...", dropping entries over 60 s old.
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.alarm_panel_sync_last
+        data:
+          value: >-
+            {% set ns = namespace(keep=[target_state ~ '|' ~ (now().timestamp() | int)]) %}
+            {% for entry in (states('input_text.alarm_panel_sync_last') | string).split(';') %}
+              {% set part = entry.split('|') %}
+              {% if part | length == 2 and now().timestamp() - (part[1] | float(0)) < 60 %}
+                {% set ns.keep = ns.keep + [entry] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.keep[:5] | join(';') }}
+      - choose:
+          - conditions: "{{ target_state == 'armed_home' }}"
+            sequence:
+              - action: alarm_control_panel.alarm_arm_home
+                continue_on_error: true
+                target:
+                  entity_id: alarm_control_panel.kohbo
+          - conditions: "{{ target_state == 'armed_away' }}"
+            sequence:
+              - action: alarm_control_panel.alarm_arm_away
+                continue_on_error: true
+                target:
+                  entity_id: alarm_control_panel.kohbo
+          - conditions: "{{ target_state == 'disarmed' }}"
+            sequence:
+              - action: alarm_control_panel.alarm_disarm
+                continue_on_error: true
+                target:
+                  entity_id: alarm_control_panel.kohbo
+                data:
+                  code: !secret alarm_panel_code
+      # Vivint ignores a wrong code without an error, so check the result
+      - delay: "00:01:30"
+      - alias: "The panel still doesn't match Alarmo"
+        condition: template
+        value_template: >-
+          {% set alarm = states('alarm_control_panel.alarmo') %}
+          {{ alarm in ['armed_home', 'armed_away', 'disarmed']
+             and states('alarm_control_panel.kohbo') not in [alarm, 'arming'] }}
+      - action: script.general_notification
+        data:
+          message: >-
+            The wall panel shows {{ states('alarm_control_panel.kohbo') | replace('_', ' ') }}
+            but the alarm is {{ states('alarm_control_panel.alarmo') | replace('_', ' ') }}.
+            If it won't disarm, check alarm_panel_code.
+          title: "Security System"
+          devices: "jk"
+          priority: "time-sensitive"
+          tag: "home-security-panel"
+          url: /dashboard-kohbo/security-alarm-panel

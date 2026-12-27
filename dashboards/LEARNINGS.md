@@ -34,7 +34,7 @@
 ## NUT UPS status is compound
 
 `sensor.apc_ups_status` is human-readable and compound ("Online Charging" after
-an outage), so don't colour on `=== 'Online'`. Split `sensor.apc_ups_status_data`
+an outage), so don't color on `=== 'Online'`. Split `sensor.apc_ups_status_data`
 on spaces and look for `OL` (plus no `RB`/`OVER`/`BYPASS`), as the UPS
 automations do. Sensors page Power section, 2026-10-29.
 
@@ -65,7 +65,7 @@ automations do. Sensors page Power section, 2026-10-29.
 
 ## Climate tab devices (2026-11-24)
 
-- Awair scores report `%` as their unit. mini-graph-card takes the unit from the entity first, then from the card's `unit:`. `kohbo_room_aqi_card` sets `unit: AQI` and colours its bands to match `kohbo_device_aqi_entity`. The same hex bands also appear in the office AQI graph, so change all three together.
+- Awair scores report `%` as their unit. mini-graph-card takes the unit from the entity first, then from the card's `unit:`. `kohbo_room_aqi_card` sets `unit: AQI` and colors its bands to match `kohbo_device_aqi_entity`. The same hex bands also appear in the office AQI graph, so change all three together.
 - The two basement Awairs kept the integration's default ids: `sensor.awair_element_basement_*` and `sensor.awair_element_basement_datacenter_*`. The first is also a prefix of the second, so match exact ids. The garage Ecobee's own temperature sensor has the bare id `sensor.temperature`.
 - `climate.garage` is not in `group.radiant_floor_heating_group`, so the HVAC tab shows it outside the radiant conditional cards. Inside them it would be hidden whenever the group is off.
 
@@ -76,5 +76,5 @@ automations do. Sensors page Power section, 2026-10-29.
 
 ## iOS status bar (HA 2026.12, 2026-12-11)
 
-- **The page now runs under the iOS status bar.** kiosk-mode puts `--safe-area-inset-top` on `#view`, so content shifts down by the inset. A fixed top element needs `top: var(--safe-area-inset-top, 0px)`. At `top: 0` it sits behind the clock, iOS blurs it, and a blank band opens up (`card_mod/kohbo_nested_page_toolbar.yaml`). The band above it stays see-through, so scrolled content shows under the clock; an upward `box-shadow` in the header colour fills it. The tab bars in the `*_header.yaml` includes need `top: calc(60px + var(--safe-area-inset-top, 0px))`.
+- **The page now runs under the iOS status bar.** kiosk-mode puts `--safe-area-inset-top` on `#view`, so content shifts down by the inset. A fixed top element needs `top: var(--safe-area-inset-top, 0px)`. At `top: 0` it sits behind the clock, iOS blurs it, and a blank band opens up (`card_mod/kohbo_nested_page_toolbar.yaml`). The band above it stays see-through, so scrolled content shows under the clock; an upward `box-shadow` in the header color fills it. The tab bars in the `*_header.yaml` includes need `top: calc(60px + var(--safe-area-inset-top, 0px))`.
 - **card-mod loads through `frontend: extra_module_url`, not as a dashboard resource.** As a resource on 2026.12 it likely lost a load race and skipped cards: the toolbar came unpinned and the chips lost their styling. Takes a restart; remove the Resources entry afterwards so it loads once, and bump the `?v=` on each card-mod update.

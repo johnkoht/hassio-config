@@ -24,7 +24,7 @@ DnD keeps the lights on: `office_lights_on` and `office_lights_day_on` pass Auto
 
 ## Call lighting (JK-692)
 
-- The office AL entry controls only the four ceiling bulbs (`light.office_light_1..4`). The lamp is onoff-only and gets no colour.
+- The office AL entry controls only the four ceiling bulbs (`light.office_light_1..4`). The lamp is onoff-only and gets no color.
 - Gate: AL kelvin below the setting, or AL brightness more than 5 below it. Brightness alone is near-always true at the 100 default.
 - End also fires on `john_dnd_active` off for 30 s, so AL is back ~30 s after the call, not ~3 min. Office DnD still lingers 2 min, so a new call in that window never re-enters DnD: start therefore also triggers on `john_dnd_active` on (10 s). The flag-off condition keeps the two start triggers from double-running.
 - Start's own `light.turn_on` has an automation parent context, so `office_lights_manual_change` ignores it; AL resume uses `:al:` contexts.

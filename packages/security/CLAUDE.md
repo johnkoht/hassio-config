@@ -23,6 +23,10 @@ packages/security/
 │   ├── alarm_disarm_when_somebody_arrives_and_house_occupied.yaml
 │   ├── alarm_disarm_in_morning.yaml
 │   ├── alarm_arm_home_script.yaml
+│   ├── alarm_panel_sync_to_alarmo.yaml     # Vivint panel -> Alarmo
+│   ├── alarm_panel_sync_from_alarmo.yaml   # Alarmo -> Vivint panel (+ echo helper)
+│   ├── alarm_guests_not_armed_at_night.yaml
+│   ├── alarm_guests_still_armed_in_morning.yaml
 │   ├── alarm_triggered.yaml          # alarm triggered response
 │   ├── alarm_test_mode*.yaml         # test-mode helper, 30 min auto-off, notifications
 │   └── panic_button.yaml
@@ -85,6 +89,20 @@ The alarm uses the `alarmo` custom integration. Always use `!secret` for the cod
 | Vacation mode | Arm away | `alarm_arm_away_when_vacation_mode.yaml` |
 | Someone arrives (was empty) | Disarm | `alarm_disarm_when_house_becomes_occupied.yaml` |
 | Bedtime ends (20:00-12:00) + first floor in use | Disarm | `alarm_disarm_in_morning.yaml` |
+| Only guests home, 23:59 | Arm home (via `script.house_good_night`, time-sensitive push) | `bedtime_mode_guests_on.yaml` (house) |
+| Wall panel armed Stay / Away / disarmed | Same on Alarmo (any non-disarmed state disarms) | `alarm_panel_sync_to_alarmo.yaml` |
+| Alarmo armed Stay / Away / disarmed | Same on the panel | `alarm_panel_sync_from_alarmo.yaml` |
+
+`alarm_arm_if_john_away` also needs `input_boolean.cristina_home` on, so guests alone are never armed at 21:30.
+
+### Panel sync (permanent until the panel is replaced)
+
+The Vivint wall panel (`alarm_control_panel.kohbo`) and Alarmo mirror each other so anyone can arm or disarm at the panel with its PIN. Only `armed_home`, `armed_away` and `disarmed` are mirrored; `pending`, `arming` and `triggered` never are.
+- **Echo guard:** `input_text.alarm_panel_sync_last` holds our commands from the last 60 s, newest first (`<state>|<epoch>;...`). A panel change that matches one is our own echo: it is skipped and that entry is used up. A real keypad press clears the helper. An empty or malformed helper means act.
+- **Outage:** when the panel has been back for 30 s, Alarmo's state is sent to it again. Alarmo always wins.
+- **Panel didn't follow:** Vivint ignores a wrong disarm code without an error. 90 s after a command the automation compares the two and pushes if they differ.
+- **Pushes:** the new arm/disarm paths push `time-sensitive` (tag `home-security`, url `/dashboard-kohbo/security-alarm-panel`). `script.alarm_arm_home` takes optional `priority` and `message`; the defaults are unchanged.
+- **Removal:** delete the two `alarm_panel_sync_*` files and the `alarm_panel_code` secret.
 
 ### Alarm triggered response
 
@@ -173,5 +191,5 @@ No announcement may set a Sonos volume above 75 (in-ceiling speakers on amps); `
 - **Noonlight is production and irreversible from HA.** A Noonlight call creates a real dispatch (intruder: `switch.noonlight_alarm`, police; smoke: `noonlight.create_alarm` with `service: fire`) and turning the switch off only flips local state. Cancel it with Noonlight (app, or tell the dispatcher when they call). Never run `security_alarm_alert`, `fire_alarm_alert`, the panic button or an alarmo trigger as a test without test mode on.
 - **`input_boolean.alarm_test_mode`** (`alarm/alarm_test_mode*.yaml`): while it is `on`, both alert scripts skip the Noonlight call and log a warning; sirens, lights, voice and pushes still run. `initial: false` is deliberate (it must come back off after a restart); it also auto-offs after 30 minutes, at HA start and on automation reload, and shows a persistent notification while on. Only an explicit `on` skips Noonlight: off, unknown, unavailable or a missing helper all dispatch.
 - **Off path:** `security_alarm_disabled` runs on any exit from `triggered` (not only to `disarmed`): alarmo goes back to an armed state when the trigger time ends, and a trigger from `disarmed` ends in `disarmed`.
-- **Panic:** the ZHA button triggers `alarm_control_panel.alarmo` (no code needed, honoured from `disarmed`; verified read-only in alarmo 1.10.18), so a panic has a disarm path and sets `emergency_active`. Only a known-good alarmo state takes that path; unavailable, unknown or a missing entity runs `security_alarm_alert` directly, so a panic never does nothing. The device trigger id must stay as is. The button hardware is dead (JK-1230), so this path has no live verification yet.
+- **Panic:** the ZHA button triggers `alarm_control_panel.alarmo` (no code needed, honored from `disarmed`; verified read-only in alarmo 1.10.18), so a panic has a disarm path and sets `emergency_active`. Only a known-good alarmo state takes that path; unavailable, unknown or a missing entity runs `security_alarm_alert` directly, so a panic never does nothing. The device trigger id must stay as is. The button hardware is dead (JK-1230), so this path has no live verification yet.
 - **Fire push** names the Noonlight cancel path (and says Noonlight was NOT notified in test mode).

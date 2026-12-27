@@ -9,7 +9,7 @@ The brightness trigger has a stateless debounce: an on-to-on change under 10 s a
 
 ## The main light is a Lutron Caseta dimmer
 
-`light.main_bedroom_main_lights` is a Caseta dimmer, not ZHA and not a group. Brightness only, no colour. Other rooms' lights may be light groups, which carry different contexts; check each room before reusing the condition.
+`light.main_bedroom_main_lights` is a Caseta dimmer, not ZHA and not a group. Brightness only, no color. Other rooms' lights may be light groups, which carry different contexts; check each room before reusing the condition.
 
 ## Lights off: vacancy now needs the hand flag
 

@@ -1,0 +1,117 @@
+# Alarm - Panel Sync to Alarmo
+#
+# Mirrors the Vivint wall panel's armed_home, armed_away and disarmed into
+# Alarmo. Skips the echoes of our own commands (see alarm_panel_sync_from_alarmo).
+#
+automation:
+  - id: "alarm_panel_sync_to_alarmo"
+    alias: "Alarm - Panel Sync to Alarmo"
+    mode: "queued"
+    triggers:
+      - trigger: state
+        entity_id: alarm_control_panel.kohbo
+        to:
+          - "armed_home"
+          - "armed_away"
+          - "disarmed"
+        not_from:
+          - "unknown"
+          - "unavailable"
+    # Conditions live in actions on purpose: a queued run must check the state
+    # after the previous run, not when it was triggered.
+    actions:
+      - variables:
+          commands: "{{ states('input_text.alarm_panel_sync_last') | string }}"
+          # The command this change echoes, or empty
+          echo: >-
+            {% set ns = namespace(hit='') %}
+            {% for entry in commands.split(';') %}
+              {% set part = entry.split('|') %}
+              {% if part | length == 2 and part[0] == trigger.to_state.state
+                    and now().timestamp() - (part[1] | float(0)) < 60 %}
+                {% set ns.hit = entry %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.hit }}
+      # Each command echoes once: use it up, so a PIN entered next still counts
+      - alias: "The echo of our own command"
+        if:
+          - condition: template
+            value_template: "{{ echo | trim != '' }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.alarm_panel_sync_last
+            data:
+              value: "{{ commands.split(';') | reject('eq', echo | trim) | join(';') }}"
+          - stop: "Echo of our own command"
+      - alias: "Alarmo is available and differs from the panel"
+        condition: template
+        value_template: >-
+          {{ states('alarm_control_panel.alarmo')
+             not in ['unknown', 'unavailable', trigger.to_state.state] }}
+      # A person used the keypad: forget our commands so the next press counts too
+      - action: input_text.set_value
+        continue_on_error: true
+        target:
+          entity_id: input_text.alarm_panel_sync_last
+        data:
+          value: ""
+      - choose:
+          - alias: "Panel armed Stay"
+            conditions:
+              - condition: template
+                value_template: "{{ trigger.to_state.state == 'armed_home' }}"
+            sequence:
+              - action: script.alarm_arm_home
+                data:
+                  priority: "time-sensitive"
+                  message: "Alarm armed Stay from the wall panel."
+          - alias: "Panel armed Away"
+            conditions:
+              - condition: template
+                value_template: "{{ trigger.to_state.state == 'armed_away' }}"
+            sequence:
+              - action: alarmo.arm
+                target:
+                  entity_id: alarm_control_panel.alarmo
+                data:
+                  mode: away
+                  skip_delay: true
+                  force: true
+                  code: !secret alarmo_code
+              - action: script.general_notification
+                data:
+                  message: "Alarm armed Away from the wall panel."
+                  title: "Security System"
+                  devices: "jk"
+                  priority: "time-sensitive"
+                  tag: "home-security"
+                  url: /dashboard-kohbo/security-alarm-panel
+          - alias: "Panel disarmed"
+            conditions:
+              - condition: template
+                value_template: "{{ trigger.to_state.state == 'disarmed' }}"
+            sequence:
+              - action: alarmo.disarm
+                target:
+                  entity_id: alarm_control_panel.alarmo
+                data:
+                  code: !secret alarmo_code
+              - action: script.general_notification
+                data:
+                  message: "Alarm disarmed from the wall panel."
+                  title: "Security System"
+                  devices: "jk"
+                  priority: "time-sensitive"
+                  tag: "home-security"
+                  url: /dashboard-kohbo/security-alarm-panel
+              # Reset the inovelli light switch led bar
+              - type: issue_all_led_effect
+                continue_on_error: true
+                domain: zha
+                device_id: 0526b246502b6d36f56506a277cbab48
+                effect_type: Solid
+                color: 170
+                level: 10
+                duration: 255
