@@ -1,7 +1,10 @@
 """Arming locks both doors; temporary 21:00 kitchen and family room vacuum."""
+import re
 from pathlib import Path
 
+import pytest
 import yaml
+from jinja2 import Environment
 
 REPO = Path(__file__).resolve().parent.parent
 LOCKS = REPO / "packages/security/alarm/alarm_lock_doors_when_armed.yaml"
@@ -33,7 +36,7 @@ def branches():
     assert len(a["actions"]) == 1
     par = a["actions"][0]["parallel"]
     assert len(par) == 2
-    return {b["if"][0]["entity_id"]: b for b in par}
+    return {re.search(r"lock\.\w+", b["if"][0]["value_template"]).group(): b for b in par}
 
 
 # --- Lock on arming ---------------------------------------------------------
@@ -50,11 +53,19 @@ def test_lock_trigger_is_alarmo_arming_not_restore():
     assert sorted(t["not_from"]) == ["unavailable", "unknown"]
 
 
-def test_one_parallel_branch_per_door_each_only_when_unlocked():
-    b = branches()
-    assert set(b) == {"lock.front_door", "lock.garage_entry_door"}
-    for branch in b.values():
-        assert branch["if"][0]["state"] == "unlocked"
+def test_one_parallel_branch_per_door():
+    assert set(branches()) == {"lock.front_door", "lock.garage_entry_door"}
+
+
+@pytest.mark.parametrize("lock", ["lock.front_door", "lock.garage_entry_door"])
+@pytest.mark.parametrize("state,acts", [
+    ("locked", False), ("unlocked", True), ("jammed", True),
+    ("unavailable", True), ("unknown", True)])
+def test_acts_on_anything_but_locked(lock, state, acts):
+    template = branches()[lock]["if"][0]["value_template"]
+    out = Environment().from_string(template).render(
+        is_state=lambda e, s: e == lock and s == state)
+    assert (out == "True") is acts
 
 
 def test_front_door_locks_only_when_closed_else_pushes():

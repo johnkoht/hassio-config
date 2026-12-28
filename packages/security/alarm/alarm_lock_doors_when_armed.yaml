@@ -21,9 +21,9 @@ automation:
       - parallel:
           # Front door
           - if:
-              - condition: state
-                entity_id: lock.front_door
-                state: "unlocked"
+              - alias: "Front door isn't locked (jammed and unavailable count)"
+                condition: template
+                value_template: "{{ not is_state('lock.front_door', 'locked') }}"
             then:
               - if:
                   - alias: "Front door is closed"
@@ -45,9 +45,9 @@ automation:
 
           # Garage entry door
           - if:
-              - condition: state
-                entity_id: lock.garage_entry_door
-                state: "unlocked"
+              - alias: "Garage entry door isn't locked (jammed and unavailable count)"
+                condition: template
+                value_template: "{{ not is_state('lock.garage_entry_door', 'locked') }}"
             then:
               - if:
                   - alias: "Garage entry door is closed"

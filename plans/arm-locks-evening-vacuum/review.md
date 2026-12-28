@@ -4,7 +4,7 @@
 
 ### Concerns
 1. **Trigger source**: Alarmo rather than the panel is right; the panel mirrors Alarmo and can be offline.
-2. **Existing lock automations**: bedtime and the empty house already lock both doors; this adds arming. The actions check `unlocked` first, so overlapping runs are harmless. The front door script is `mode: single` with a silent drop, so a second caller just returns.
+2. **Existing lock automations**: bedtime and the empty house already lock both doors; this adds arming. The actions check `not locked` first, so overlapping runs are harmless. The front door script is `mode: single` with a silent drop, so a second caller just returns.
 3. **Garage entry lock failure**: there's no retry script for this lock; one `lock.lock` with a 45 s wait and a push matches the evening auto lock.
 
 ### Test coverage

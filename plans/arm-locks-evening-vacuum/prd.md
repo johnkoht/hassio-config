@@ -7,8 +7,8 @@ Lock both house doors whenever Alarmo arms, with a push when a door can't be loc
 **File:** packages/security/alarm/alarm_lock_doors_when_armed.yaml
 - AC1: Triggers on `alarm_control_panel.alarmo` to `armed_home` or `armed_away`, `not_from` unknown and unavailable.
 - AC2: One `parallel:` block, one branch per door.
-- AC3: Front door: if `lock.front_door` is unlocked and `binary_sensor.front_door` is `off`, run `script.front_door_lock_with_retry` (which pushes on failure). If unlocked and the door isn't `off`, push time-sensitive.
-- AC4: Garage entry: if `lock.garage_entry_door` is unlocked and `binary_sensor.interior_garage_door` is `off`, `lock.lock` (continue_on_error), wait up to 45 s, then push time-sensitive if it isn't locked. If unlocked and the door isn't `off`, push time-sensitive.
+- AC3: Front door: if `lock.front_door` isn't locked (jammed and unavailable count) and `binary_sensor.front_door` is `off`, run `script.front_door_lock_with_retry` (which pushes on failure). If not locked and the door isn't `off`, push time-sensitive.
+- AC4: Garage entry: if `lock.garage_entry_door` isn't locked and `binary_sensor.interior_garage_door` is `off`, `lock.lock` (continue_on_error), wait up to 45 s, then push time-sensitive if it isn't locked. If not locked and the door isn't `off`, push time-sensitive.
 - AC5: Nothing unlocks; no `lock.unlock` anywhere in the file.
 
 ## Task 2: Vacuum at 21:00 (temporary)
