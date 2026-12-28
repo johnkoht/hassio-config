@@ -1,0 +1,46 @@
+{
+  "name": "arm-locks-evening-vacuum",
+  "branchName": "feature/arm-locks-evening-vacuum",
+  "goal": "Lock both doors whenever Alarmo arms; temporary 21:00 kitchen and family room vacuum.",
+  "userStories": [
+    {
+      "id": "task-1",
+      "title": "Lock on arming",
+      "description": "See prd.md Lock on arming",
+      "acceptanceCriteria": [
+        "See prd.md"
+      ],
+      "status": "pending",
+      "passes": false,
+      "attemptCount": 0
+    },
+    {
+      "id": "task-2",
+      "title": "Vacuum at 21:00 (temporary)",
+      "description": "See prd.md Vacuum at 21:00 (temporary)",
+      "acceptanceCriteria": [
+        "See prd.md"
+      ],
+      "status": "pending",
+      "passes": false,
+      "attemptCount": 0
+    },
+    {
+      "id": "task-3",
+      "title": "Tests and docs",
+      "description": "See prd.md Tests and docs",
+      "acceptanceCriteria": [
+        "See prd.md"
+      ],
+      "status": "pending",
+      "passes": false,
+      "attemptCount": 0
+    }
+  ],
+  "metadata": {
+    "createdAt": "2026-12-27T20:20:00-06:00",
+    "totalTasks": 3,
+    "completedTasks": 0,
+    "failedTasks": 0
+  }
+}
