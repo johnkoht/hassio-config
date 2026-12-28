@@ -26,6 +26,7 @@ packages/security/
 │   ├── alarm_panel_sync_to_alarmo.yaml     # Vivint panel -> Alarmo
 │   ├── alarm_panel_sync_from_alarmo.yaml   # Alarmo -> Vivint panel (+ echo helper)
 │   ├── alarm_guests_not_armed_at_night.yaml
+│   ├── alarm_lock_doors_when_armed.yaml    # Arming locks both doors
 │   ├── alarm_guests_still_armed_in_morning.yaml
 │   ├── alarm_triggered.yaml          # alarm triggered response
 │   ├── alarm_test_mode*.yaml         # test-mode helper, 30 min auto-off, notifications
@@ -92,6 +93,7 @@ The alarm uses the `alarmo` custom integration. Always use `!secret` for the cod
 | Only guests home, 23:59 | Arm home (via `script.house_good_night`, time-sensitive push) | `bedtime_mode_guests_on.yaml` (house) |
 | Wall panel armed Stay / Away / disarmed | Same on Alarmo (any non-disarmed state disarms) | `alarm_panel_sync_to_alarmo.yaml` |
 | Alarmo armed Stay / Away / disarmed | Same on the panel | `alarm_panel_sync_from_alarmo.yaml` |
+| Alarmo armed Stay or Away | Lock the front and garage entry doors if closed; push if open or not locked | `alarm_lock_doors_when_armed.yaml` |
 
 `alarm_arm_if_john_away` also needs `input_boolean.cristina_home` on, so guests alone are never armed at 21:30.
 
@@ -152,7 +154,7 @@ Detection automations check multiple conditions before notifying:
 
 Locks belong to the room they're in (e.g. front door lock → `packages/foyer/`, mudroom lock → `packages/mudroom/`), not centralized in security. The security package only has `sensors/house_locks.yaml` which creates a group sensor for overall lock status.
 
-Lock unlock by fingerprint is in `security_unlock_front_door_by_fingerprint.yaml` because it's a security concern, not a room concern.
+Arming locks both doors (`alarm/alarm_lock_doors_when_armed.yaml`), only when the door sensor reads closed; disarming never unlocks. Lock unlock by fingerprint is in `security_unlock_front_door_by_fingerprint.yaml` because it's a security concern, not a room concern.
 
 ---
 
