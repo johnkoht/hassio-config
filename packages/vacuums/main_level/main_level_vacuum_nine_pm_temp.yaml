@@ -1,0 +1,36 @@
+# Main Level Vacuum - 9 PM Clean (TEMPORARY)
+#
+# Cleans the kitchen and family room at 21:00 while Nightly Cleaning is off.
+# Delete this file and turn Nightly Cleaning back on when done.
+#
+automation:
+  - id: "main_level_vacuum_nine_pm_temp"
+    alias: "Main Level Vacuum - 9 PM Clean (Temp)"
+    mode: "single"
+    triggers:
+      - trigger: time
+        at: "21:00:00"
+      # Snooze ended (the snooze docks the vacuum; this restarts it)
+      - trigger: time
+        at: input_datetime.main_level_vacuum_snoozed_until
+    conditions:
+      - condition: time
+        after: "21:00:00"
+        before: "23:00:00"
+      - condition: state
+        entity_id: input_boolean.main_level_vacuum_skip_tonight
+        state: "off"
+      - condition: state
+        entity_id: input_boolean.entertainment_mode
+        state: "off"
+      # Not snoozed
+      - condition: template
+        value_template: >-
+          {{ now().timestamp() >= (state_attr('input_datetime.main_level_vacuum_snoozed_until', 'timestamp') or 0) }}
+    actions:
+      # The script also needs the vacuum docked and the Jr. Suite door open
+      - action: script.main_level_vacuum_clean_selected_rooms
+        data:
+          rooms:
+            - kitchen
+            - family_room

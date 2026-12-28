@@ -1,0 +1,88 @@
+# Alarm - Lock Doors When Armed
+#
+# When Alarmo arms (panel, dashboard, bedtime or voice), lock the front door
+# and the garage entry door if they're closed. Pushes if one can't be locked.
+#
+automation:
+  - id: "alarm_lock_doors_when_armed"
+    alias: "Alarm - Lock Doors When Armed"
+    mode: "single"
+    triggers:
+      - trigger: state
+        entity_id: alarm_control_panel.alarmo
+        to:
+          - "armed_home"
+          - "armed_away"
+        # Alarmo restoring its state after a restart isn't an arming
+        not_from:
+          - "unknown"
+          - "unavailable"
+    actions:
+      - parallel:
+          # Front door
+          - if:
+              - alias: "Front door isn't locked (jammed and unavailable count)"
+                condition: template
+                value_template: "{{ not is_state('lock.front_door', 'locked') }}"
+            then:
+              - if:
+                  - alias: "Front door is closed"
+                    condition: state
+                    entity_id: binary_sensor.front_door
+                    state: "off"
+                then:
+                  # Retries over Bluetooth and pushes if it still fails
+                  - action: script.front_door_lock_with_retry
+                else:
+                  - action: script.general_notification
+                    data:
+                      title: "Security System"
+                      message: "Alarm armed, but the front door is open, so it isn't locked."
+                      devices: "jk"
+                      priority: "time-sensitive"
+                      tag: "alarm-door-not-locked-front"
+                      url: /dashboard-kohbo/security-house-locks
+
+          # Garage entry door
+          - if:
+              - alias: "Garage entry door isn't locked (jammed and unavailable count)"
+                condition: template
+                value_template: "{{ not is_state('lock.garage_entry_door', 'locked') }}"
+            then:
+              - if:
+                  - alias: "Garage entry door is closed"
+                    condition: state
+                    entity_id: binary_sensor.interior_garage_door
+                    state: "off"
+                then:
+                  - action: lock.lock
+                    continue_on_error: true
+                    target:
+                      entity_id: lock.garage_entry_door
+                  - wait_template: "{{ is_state('lock.garage_entry_door', 'locked') }}"
+                    timeout:
+                      seconds: 45
+                    continue_on_timeout: true
+                  - if:
+                      - condition: template
+                        value_template: "{{ not is_state('lock.garage_entry_door', 'locked') }}"
+                    then:
+                      - action: script.general_notification
+                        data:
+                          title: "Security System"
+                          message: >-
+                            Alarm armed, but the garage entry door didn't lock
+                            (it's {{ states('lock.garage_entry_door') }}).
+                          devices: "jk"
+                          priority: "time-sensitive"
+                          tag: "alarm-door-not-locked-garage"
+                          url: /dashboard-kohbo/security-house-locks
+                else:
+                  - action: script.general_notification
+                    data:
+                      title: "Security System"
+                      message: "Alarm armed, but the garage entry door is open, so it isn't locked."
+                      devices: "jk"
+                      priority: "time-sensitive"
+                      tag: "alarm-door-not-locked-garage"
+                      url: /dashboard-kohbo/security-house-locks
