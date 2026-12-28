@@ -1,7 +1,7 @@
 ---
 title: Lock doors on arming, and a temporary 9 PM vacuum
 slug: arm-locks-evening-vacuum
-status: in-progress
+status: shipped
 created: 2026-12-27
 has_pre_mortem: true
 has_review: true

@@ -1,6 +1,6 @@
 # arm-locks-evening-vacuum (2026-12-27)
 
-**Metrics**: 3 tasks, 22 tests added, full suite 2744 passed / 9 skipped.
+**Metrics**: 3 tasks, 23 tests added, full suite 2745 passed / 9 skipped.
 
 **What shipped**: arming Alarmo locks the front and garage entry doors (door sensors must read closed; pushes otherwise). Temporary 21:00 kitchen and family room vacuum while Nightly Cleaning is off.
 
