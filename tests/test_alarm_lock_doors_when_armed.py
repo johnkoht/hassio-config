@@ -1,4 +1,4 @@
-"""Arming locks both doors; temporary 21:00 kitchen and family room vacuum."""
+"""Arming locks both doors."""
 import re
 from pathlib import Path
 
@@ -8,8 +8,6 @@ from jinja2 import Environment
 
 REPO = Path(__file__).resolve().parent.parent
 LOCKS = REPO / "packages/security/alarm/alarm_lock_doors_when_armed.yaml"
-VACUUM = REPO / "packages/vacuums/main_level/main_level_vacuum_nine_pm_temp.yaml"
-CLEAN_SCRIPT = REPO / "packages/vacuums/main_level/main_level_vacuum_clean_script.yaml"
 
 
 def auto(path):
@@ -105,43 +103,5 @@ def test_arming_never_unlocks():
     assert "lock.unlock" not in LOCKS.read_text()
 
 
-# --- Temporary 21:00 vacuum -------------------------------------------------
-
-def test_vacuum_id_matches_filename():
-    assert auto(VACUUM)["id"] == VACUUM.stem
-
-
-def test_vacuum_triggers_at_21_and_when_snooze_ends():
-    t = auto(VACUUM)["triggers"]
-    assert [x["at"] for x in t] == ["21:00:00", "input_datetime.main_level_vacuum_snoozed_until"]
-
-
-def test_vacuum_conditions():
-    c = auto(VACUUM)["conditions"]
-    window = [x for x in c if x["condition"] == "time"]
-    assert window == [{"condition": "time", "after": "21:00:00", "before": "23:00:00"}]
-    states = {x["entity_id"]: x["state"] for x in c if x["condition"] == "state"}
-    assert states == {"input_boolean.main_level_vacuum_skip_tonight": "off",
-                      "input_boolean.entertainment_mode": "off"}
-    (snooze,) = [x for x in c if x["condition"] == "template"]
-    assert "main_level_vacuum_snoozed_until" in snooze["value_template"]
-
-
-def test_vacuum_cleans_kitchen_and_family_room_only():
-    (act,) = auto(VACUUM)["actions"]
-    assert act["action"] == "script.main_level_vacuum_clean_selected_rooms"
-    assert act["data"]["rooms"] == ["kitchen", "family_room"]
-    room_map = yaml.safe_load(CLEAN_SCRIPT.read_text())["script"][
-        "main_level_vacuum_clean_selected_rooms"]["variables"]["room_map"]
-    assert {"kitchen", "family_room"} <= set(room_map)
-
-
-def test_vacuum_header_marks_it_temporary():
-    head = VACUUM.read_text().split("automation:")[0]
-    assert "TEMPORARY" in head
-    assert "Nightly Cleaning back on" in head
-
-
-def test_no_initial_state_on_new_automations():
-    for path in (LOCKS, VACUUM):
-        assert "initial_state" not in auto(path)
+def test_no_initial_state():
+    assert "initial_state" not in auto(LOCKS)
