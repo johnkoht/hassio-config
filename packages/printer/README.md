@@ -7,3 +7,5 @@ Tells Tars when to send the printer cleanup checklist.
 - `sensor.3d_printer_cleanup_due`: the end of the last print plus one hour, published once that hour passes with no new print. The only printer entity shared with Assist. It is `unknown` before the first round.
 
 Failed and stopped prints count. Restarts, reloads and the printer going offline don't produce a new time for the same round.
+
+If a print ends while Home Assistant can't see the printer, the hour starts when the printer is seen again. A print that starts and ends in that gap is missed.

@@ -60,16 +60,43 @@ def test_a_missing_printer_changes_nothing(printer, tracker):
     assert follow(printer, tracker) is None
 
 
-@pytest.mark.parametrize("minutes,due", [(59, False), (60, True), (600, True)])
-def test_due_time_is_one_hour_after_the_end(minutes, due):
+def due(trigger, ended_now=None):
+    """Return the time the due sensor publishes, or None when it keeps its old one."""
+    variables = {"trigger": trigger}
+    attrs = {(TRACKER, "ended_at"): ended_now}
+    variables["ended_at"] = render(DUE["variables"]["ended_at"], {}, variables, attrs)
+    (condition,) = DUE["conditions"]
+    if not render(condition["value_template"], {}, variables):
+        return None
+    return render(DUE["sensor"][0]["state"], {}, variables)
+
+
+@pytest.mark.parametrize("minutes,published", [(59, False), (60, True), (600, True)])
+def test_check_publishes_one_hour_after_the_end(minutes, published):
     ended = NOW - timedelta(minutes=minutes)
-    variables = {"ended_at": ended.isoformat()}
-    assert render(DUE["conditions"][1]["value_template"], {}, variables) is due
-    assert render(DUE["sensor"][0]["state"], {}, variables) == (ended + timedelta(hours=1)).isoformat()
+    expected = (ended + timedelta(hours=1)).isoformat() if published else None
+    assert due({"platform": "time_pattern"}, ended.isoformat()) == expected
 
 
-def test_not_due_while_printing():
-    assert DUE["conditions"][0] == {"condition": "state", "entity_id": TRACKER, "state": "done"}
+def test_check_publishes_nothing_while_printing():
+    assert due({"platform": "time_pattern"}, None) is None
+
+
+@pytest.mark.parametrize("minutes,published", [(59, False), (62, True)])
+def test_a_new_print_cancels_only_within_the_hour(minutes, published):
+    """A print starting between the hour and the next check must not lose the round."""
+    ended = NOW - timedelta(minutes=minutes)
+    trigger = {"platform": "state", "from_state": {"attributes": {"ended_at": ended.isoformat()}}}
+    expected = (ended + timedelta(hours=1)).isoformat() if published else None
+    assert due(trigger) == expected
+
+
+def test_triggers():
+    assert {"trigger": "state", "entity_id": SOURCE, "to": None} in ROUND["triggers"]
+    assert DUE["triggers"] == [
+        {"trigger": "time_pattern", "minutes": "/5"},
+        {"trigger": "state", "entity_id": TRACKER, "from": "done", "to": "printing"},
+    ]
 
 
 def test_follows_the_print_over_restarts_and_reloads():

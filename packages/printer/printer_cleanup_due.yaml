@@ -30,15 +30,19 @@ template:
         attributes:
           ended_at: "{{ none if printing else now().isoformat() }}"
 
+  # The second trigger catches a print that starts after the hour but before the next check
   - triggers:
       - trigger: time_pattern
         minutes: /5
-    variables:
-      ended_at: "{{ state_attr('sensor.3d_printer_round', 'ended_at') }}"
-    conditions:
-      - condition: state
+      - trigger: state
         entity_id: sensor.3d_printer_round
-        state: "done"
+        from: "done"
+        to: "printing"
+    variables:
+      ended_at: >-
+        {{ trigger.from_state.attributes.get('ended_at') if trigger.platform == 'state'
+           else state_attr('sensor.3d_printer_round', 'ended_at') }}
+    conditions:
       - alias: "The last print ended at least an hour ago"
         condition: template
         value_template: "{{ ended_at is not none and now() >= ended_at | as_datetime + timedelta(hours=1) }}"
