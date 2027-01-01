@@ -6,7 +6,7 @@ This document contains all the hardware devices used in my Home Assistant setup.
 
 ## Menu
 
-[Hubs](#hubs) | [Lighting](#lighting) | [Climate & Weather](#climate) | [Outlet, Switches, & Repeaters](#outlets) | [Locks](#locks) | [Garage Doors](#garage) | [Voice](#voice) | [Media](#media) | [Sensors](#sensors) | [Cameras](#cameras) | [Vacuum](#vacuum) | [Energy](#energy) | [Lawn & Garden](#lawn) | [Security](#security) | [Network](#network) | [Servers](#servers) |
+[Hubs](#hubs) | [Lighting](#lighting) | [Climate & Weather](#climate) | [Outlet, Switches, & Repeaters](#outlets) | [Locks](#locks) | [Garage Doors](#garage) | [Voice](#voice) | [Media](#media) | [Sensors](#sensors) | [Cameras](#cameras) | [Vacuum](#vacuum) | [3D Printer](#3d-printer) | [Energy](#energy) | [Lawn & Garden](#lawn) | [Security](#security) | [Network](#network) | [Servers](#servers) |
 
 ## Hubs
 
@@ -147,6 +147,14 @@ Which room-page and safety sensors are offline or low on battery, plus a 0–100
 | ------------- | :---: | ------------- | ------------- | ------------- |
 | [Roborock S7 Vacuum and Mop](https://a.co/d/5Ka98xg) | 1 | Wi-Fi | [Xiaomi Miio](https://www.home-assistant.io/integrations/xiaomi_miio)| Smart Vacuum and Mop for the main floor |
 | [Roborock Q7 Max+ Vacuum and Mop](https://a.co/d/a1rRzZ4) | 1 | Wi-Fi | [Xiaomi Miio](https://www.home-assistant.io/integrations/xiaomi_miio)| Smart Vacuum and Mop for the upper floor |
+
+## 3D Printer
+
+| [Go to Menu](#menu) |
+
+| Device  | Quantity | Connection | Home Assistant | Notes |
+| ------------- | :---: | ------------- | ------------- | ------------- |
+| Bambu Lab P2S | 1 | Wi-Fi | [Bambu Lab](https://github.com/greghesp/ha-bambulab) | Status only, over the local network. See `packages/printer/README.md` |
 
 ## Energy
 
