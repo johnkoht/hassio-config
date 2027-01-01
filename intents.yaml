@@ -14,7 +14,9 @@ Ping:
   speech:
     text: "Pong"
 
+# Voice only: no such domain exists, so LLM assistants never get this as a tool.
 WhereIsJohn:
+  platforms: [hidden_from_assistants]
   speech:
     text: >-
       {% if states.input_boolean.john_home.state == 'on' %}
@@ -27,7 +29,9 @@ WhereIsJohn:
         {% endif %}
       {% endif %}
 
+# Voice only: no such domain exists, so LLM assistants never get this as a tool.
 WhereIsCristina:
+  platforms: [hidden_from_assistants]
   speech:
     text: >-
       {% if states.input_boolean.cristina_home.state == 'on' %}
