@@ -1,0 +1,55 @@
+# 3D Printer Cleanup Due
+#
+# Publishes when a round of printing counts as over: an hour after the last print
+# ended. Tars reads it and sends the cleanup checklist once per new time (CON2-217).
+#
+
+template:
+  # Remembers that a print ran, so a restart or an offline printer can't start a new round
+  - triggers:
+      - trigger: state
+        entity_id: sensor.bambu_printer_print_status
+        to: ~
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    variables:
+      printing: "{{ states('sensor.bambu_printer_print_status') in ['prepare', 'slicing', 'running', 'pause'] }}"
+      ended: "{{ states('sensor.bambu_printer_print_status') in ['finish', 'failed', 'idle'] }}"
+    conditions:
+      - alias: "A print started, or the print we were following ended"
+        condition: template
+        value_template: "{{ printing or (ended and is_state('sensor.3d_printer_round', 'printing')) }}"
+    sensor:
+      - name: 3D Printer Round
+        unique_id: 3d_printer_round
+        default_entity_id: sensor.3d_printer_round
+        icon: mdi:printer-3d
+        state: "{{ 'printing' if printing else 'done' }}"
+        attributes:
+          ended_at: "{{ none if printing else now().isoformat() }}"
+
+  # The second trigger catches a print that starts after the hour but before the next check
+  - triggers:
+      - trigger: time_pattern
+        minutes: /5
+      - trigger: state
+        entity_id: sensor.3d_printer_round
+        from: "done"
+        to: "printing"
+    variables:
+      ended_at: >-
+        {{ trigger.from_state.attributes.get('ended_at') if trigger.platform == 'state'
+           else state_attr('sensor.3d_printer_round', 'ended_at') }}
+    conditions:
+      - alias: "The last print ended at least an hour ago"
+        condition: template
+        value_template: "{{ ended_at is not none and now() >= ended_at | as_datetime + timedelta(hours=1) }}"
+    sensor:
+      - name: 3D Printer Cleanup Due
+        unique_id: 3d_printer_cleanup_due
+        default_entity_id: sensor.3d_printer_cleanup_due
+        icon: mdi:broom
+        device_class: timestamp
+        state: "{{ (ended_at | as_datetime + timedelta(hours=1)).isoformat() }}"
