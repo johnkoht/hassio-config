@@ -1,0 +1,30 @@
+# Z-Wave Controller Unjam
+#
+# Ping a range extender when the controller stays jammed. Works around zwave-js bug
+# #9418, where the status never clears by itself; remove it once that fix is installed.
+#
+
+automation:
+  - id: "zwave_controller_unjam"
+    alias: "Z-Wave - Controller Unjam"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.home_assistant_connect_zwa_2_status
+        to: "jammed"
+        for:
+          seconds: 30
+    actions:
+      - alias: "Ping up to twice, so a busy channel gets little extra traffic"
+        repeat:
+          sequence:
+            - action: button.press
+              continue_on_error: true
+              target:
+                entity_id: button.range_extender_7_ping
+            - wait_template: "{{ not is_state('sensor.home_assistant_connect_zwa_2_status', 'jammed') }}"
+              timeout:
+                seconds: 30
+          until:
+            - condition: template
+              value_template: "{{ repeat.index >= 2 or not is_state('sensor.home_assistant_connect_zwa_2_status', 'jammed') }}"
