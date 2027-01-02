@@ -8,4 +8,4 @@
 - **`alarmo.arm` and `alarmo.disarm` accept `target:` or a root `entity_id:`.** Checked against the live schema; the older automations use the root form.
 - **A test that runs `git diff master` breaks in CI**, where the checkout has no master branch.
 
-**Follow-ups:** a tracker blip for someone with unlock privilege can still disarm at night (existing behavior). Delete `christmas_lights_off_at_ten.yaml` after 2027-01-07.
+**Follow-ups:** a tracker blip for someone with unlock privilege can still disarm at night (existing behavior). (The temporary 22:00 Christmas lights off was removed early, on 2027-01-01; they go off at bedtime again.)
