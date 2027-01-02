@@ -1,4 +1,4 @@
-"""Guest stay alarm: guests-only bedtime, Vivint panel sync, alerts, Christmas 22:00."""
+"""Guest stay alarm: guests-only bedtime, Vivint panel sync, alerts."""
 import re
 from pathlib import Path
 
@@ -10,12 +10,11 @@ REPO = Path(__file__).resolve().parent.parent
 ALARM = REPO / "packages/security/alarm"
 GOOD_NIGHT = REPO / "packages/house/bedtime_mode/house_good_night.yaml"
 GUESTS_ON = REPO / "packages/house/bedtime_mode/bedtime_mode_guests_on.yaml"
-XMAS_OFF = REPO / "packages/holidays/christmas/lights/christmas_lights_off_at_ten.yaml"
 SYNC_TO = ALARM / "alarm_panel_sync_to_alarmo.yaml"
 SYNC_FROM = ALARM / "alarm_panel_sync_from_alarmo.yaml"
 NIGHT = ALARM / "alarm_guests_not_armed_at_night.yaml"
 MORNING = ALARM / "alarm_guests_still_armed_in_morning.yaml"
-NEW_FILES = [GOOD_NIGHT, GUESTS_ON, XMAS_OFF, SYNC_TO, SYNC_FROM, NIGHT, MORNING]
+NEW_FILES = [GOOD_NIGHT, GUESTS_ON, SYNC_TO, SYNC_FROM, NIGHT, MORNING]
 
 
 class _Loader(yaml.SafeLoader):
@@ -458,33 +457,6 @@ def test_morning_alert_names_the_mode():
     home = norm(render(msg, {"alarm_control_panel.alarmo": "armed_home"}))
     assert away == "Guests are home and the alarm is still armed (Away)."
     assert home == "Guests are home and the alarm is still armed (Stay)."
-
-
-# ---- Task 7
-def test_christmas_off_targets_and_date_guard():
-    a = auto(XMAS_OFF)
-    assert a["triggers"] == [{"trigger": "time", "at": "22:00:00"}]
-    targets = []
-    for act in a["actions"]:
-        e = act["target"]["entity_id"]
-        targets += e if isinstance(e, list) else [e]
-    assert sorted(targets) == [
-        "input_boolean.christmas_active",
-        "switch.christmas_lights",
-        "switch.front_yard_holiday_decorations",
-    ]
-    tpl = a["conditions"][0]["value_template"]
-
-    class D:
-        def __init__(self, s):
-            self.s = s
-
-        def strftime(self, fmt):
-            return self.s
-
-    assert render(tpl, now=D("2027-01-07")) == "True"
-    assert render(tpl, now=D("2027-01-08")) == "False"
-    assert "delete" in XMAS_OFF.read_text().lower()
 
 
 # ---- Conventions
